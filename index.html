@@ -119,6 +119,47 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 .achblock .icons{margin-top:8px}
 .achblock .ach{cursor:pointer}
 
+/* capsules */
+.caps{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+.caps h2{margin:0 0 4px;color:#fff;font-weight:400;font-size:22px}
+.caps .sub{color:var(--dim);font-size:13px;margin:0 0 24px}
+.cap-sec{margin:0 0 32px}
+.cap-sec h3{margin:0 0 2px;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#dcdedf;font-weight:500}
+.cap-sec .what{font-size:12px;color:var(--dim);margin-bottom:4px}
+.cap-sec .ck{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;background:#1f2329;padding:16px;border-radius:3px}
+.tile{aspect-ratio:2/3;border-radius:3px;background:#2a2f38 center/cover no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .15s;position:relative;overflow:hidden}
+.tile:hover{transform:translateY(-4px) scale(1.03)}
+.ph{display:grid;place-items:center;text-align:center;color:#fff;font-weight:700;padding:6px;font-size:15px;position:relative;overflow:hidden}
+.ph.other{color:rgba(255,255,255,.35);font-weight:400;font-size:12px}
+.yours{outline:2px solid var(--link);outline-offset:3px}
+.missing{position:absolute;left:4px;bottom:4px;background:#a33;color:#fff;font-size:10px;padding:1px 5px;border-radius:2px;font-weight:400;white-space:nowrap}
+.srch{background:rgba(0,0,0,.25);border-radius:3px}
+.srow{display:flex;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #1b2838}
+.srow:nth-child(even){background:rgba(255,255,255,.03)}
+.srow .sc{width:120px;height:45px;flex:none;background:#2a2f38 center/cover no-repeat;font-size:10px}
+.srow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .dt{width:110px;color:#4c6b80;font-size:12px}
+.srow .pr{width:90px;text-align:right;font-size:12px}
+.srow.yours{outline-offset:-2px}
+.srow .sc.yours{outline:none}
+.feature{display:grid;grid-template-columns:minmax(0,616px) minmax(0,1fr);background:#0f1a26;box-shadow:0 0 12px #000}
+.feature .mc{aspect-ratio:1232/706;background:#2a2f38 center/cover no-repeat;outline:none}
+.feature .info{padding:14px;background:linear-gradient(135deg,#1e3448,#0f1a26)}
+.feature .info .t{color:#fff;font-size:22px;margin-bottom:8px}
+.mini-shots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini-shots div{aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.feature .st{margin-top:10px;color:#fff;font-size:15px}
+.row4{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.hc{aspect-ratio:920/430;background:#2a2f38 center/cover no-repeat}
+.hc-wrap{box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.hc-wrap.yours .hc{outline:none}
+.hc-wrap .p{background:#000;font-size:12px;padding:4px 6px;display:flex;justify-content:space-between;gap:8px}
+/* asset checks */
+.ck{font-size:12px;margin-top:4px}
+.ck.ok{color:#8bc34a}
+.ck.bad{color:#ffb454}
+
 /* editor */
 .editor{position:fixed;top:49px;right:0;bottom:0;width:min(440px,100vw);background:#12161d;border-left:1px solid #000;overflow-y:auto;z-index:30;transform:translateX(100%);transition:transform .2s;padding:12px 16px 60px}
 .editor.open{transform:none}
@@ -165,7 +206,7 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 @keyframes tout{to{transform:translateY(120%);opacity:0}}
 
 @media (max-width:860px){
-  .cols,.s-top,.s-body{grid-template-columns:1fr}
+  .cols,.s-top,.s-body,.feature{grid-template-columns:1fr}
   .s-side{padding:0 12px 12px}
   .news{flex-direction:column}.news .thumb{width:100%}
   .bar{gap:16px;padding:10px 16px}.subnav{margin:12px 16px}.cols{padding:8px 16px 40px}
@@ -175,7 +216,7 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 <body>
 <header class="top">
   <div class="brand">Game Page Preview</div>
-  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button></div>
+  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button></div>
   <div class="spacer"></div>
   <button id="editBtn" class="btn">Edit</button>
   <button id="exportBtn" class="btn ghost">Export</button>
@@ -224,8 +265,8 @@ function save() {
 
 // ---------- sample project ----------
 function badge(text, hue) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.scale(2, 2);
   const gr = g.createLinearGradient(0, 0, 128, 128);
   gr.addColorStop(0, `hsl(${hue} 60% 45%)`); gr.addColorStop(1, `hsl(${hue + 40} 70% 18%)`);
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
@@ -243,7 +284,8 @@ function defaults() {
     longDesc: 'Write your full "About This Game" text here.\n\nBlank lines start new paragraphs.',
     tags: ['Indie', 'Simulation', 'Strategy', 'City Builder'],
     features: ['Single-player', 'Achievements', 'Cloud Saves'],
-    images: { hero: '', logo: '', header: '', capsule: '' },
+    images: { hero: '', logo: '', capsule: '', header: '', main: '', small: '' },
+    meta: {}, // original size and transparency of each uploaded image, for the size checker
     logo: { x: 4, y: 28, w: 32 },
     screenshots: [],
     achievements: [
@@ -307,6 +349,60 @@ function toast(a) {
 }
 const achImg = (a, act = 'toggle') =>
   `<img class="ach ${a.unlocked ? '' : 'locked'}" src="${a.icon}" alt="${esc(a.name)}" title="${esc(a.name)} — ${esc(a.desc)}${act === 'toggle' ? (a.unlocked ? ' (click to re-lock)' : ' (click to unlock)') : ''}" data-act="${act}" data-id="${a.id}">`;
+
+// Fill in fields added in later versions, so older saves and exports still load.
+function normalize(data) {
+  const d = defaults();
+  return {
+    ...d, ...data,
+    images: { ...d.images, ...data.images },
+    meta: { ...data.meta },
+    logo: { ...d.logo, ...data.logo },
+    screenshots: (data.screenshots || []).map(x => typeof x === 'string' ? { src: x } : x),
+  };
+}
+
+// ---------- art size checks ----------
+// Sizes from the Steamworks docs (partner.steamgames.com/doc/store/assets), checked Dec 2026.
+const SPECS = {
+  hero:    { label: 'Library hero', w: 3840, h: 1240, hint: 'no text or logo' },
+  logo:    { label: 'Library logo', hint: '1280 wide and/or 720 tall, transparent PNG' },
+  capsule: { label: 'Library capsule', w: 600, h: 900, hint: 'library grid tile' },
+  header:  { label: 'Header capsule', w: 920, h: 430, hint: 'store page and lists' },
+  main:    { label: 'Main capsule', w: 1232, h: 706, hint: 'front page feature' },
+  small:   { label: 'Small capsule', w: 462, h: 174, hint: 'search results' },
+};
+function checkImg(k) {
+  const m = state.meta[k], sp = SPECS[k];
+  if (!state.images[k]) return { ok: false, msg: 'Missing' };
+  if (!m) return { ok: true, msg: 'Checking…' };
+  const size = `${m.w}×${m.h}`;
+  if (k === 'logo') {
+    const fits = (m.w === 1280 && m.h <= 720) || (m.h === 720 && m.w <= 1280);
+    if (!fits) return { ok: false, msg: `${size}: must be 1280 wide and/or 720 tall, fitting inside 1280×720` };
+    if (!m.alpha) return { ok: false, msg: `${size}, but no transparency. The logo sits on top of the hero, so it needs a transparent background` };
+    return { ok: true, msg: `${size}, transparent` };
+  }
+  if (m.w === sp.w && m.h === sp.h) return { ok: true, msg: size };
+  const sameShape = Math.abs(m.w / m.h - sp.w / sp.h) < 0.01;
+  return { ok: false, msg: `${size}: needs exactly ${sp.w}×${sp.h}${sameShape ? ' (right shape, just resize it)' : ''}` };
+}
+function checkShot(x) {
+  if (!x.w) return { ok: true, msg: '' };
+  const size = `${x.w}×${x.h}`;
+  if (x.w < 1280 || x.h < 720) return { ok: false, msg: `${size}: at least 1280×720 (1920×1080 recommended)` };
+  if (Math.abs(x.w / x.h - 16 / 9) > 0.01) return { ok: false, msg: `${size}: use a 16:9 shape` };
+  return { ok: true, msg: size };
+}
+function checkIcon(a) {
+  const m = a.iconMeta;
+  if (!m) return { ok: true, msg: '' };
+  const size = `${m.w}×${m.h}`;
+  if (m.w !== m.h) return { ok: false, msg: `${size}: must be square` };
+  if (m.w < 64) return { ok: false, msg: `${size}: at least 64×64 (256×256 recommended)` };
+  return { ok: true, msg: size + (m.w < 256 ? ' (256×256 recommended)' : '') };
+}
+const ckHTML = c => c.msg ? `<div class="ck ${c.ok ? 'ok' : 'bad'}">${c.ok ? '&#10003;' : '&#9888;'} ${esc(c.msg)}</div>` : '';
 
 // ---------- play button ----------
 function play() {
@@ -382,7 +478,7 @@ function libraryHTML() {
 }
 
 function storeHTML() {
-  const s = state, A = s.achievements, shots = s.screenshots;
+  const s = state, A = s.achievements, shots = s.screenshots.map(x => x.src);
   const cur = shots[Math.min(shot, shots.length - 1)];
   const paras = s.longDesc.split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
   const price = s.price.trim();
@@ -426,9 +522,43 @@ function storeHTML() {
   </div></div>`;
 }
 
+// Placeholder art for the other games around yours.
+const HUES = [210, 340, 30, 160, 270, 0, 190];
+const otherBox = (i, cls) => {
+  const h = HUES[i % HUES.length];
+  return `<div class="${cls} ph other" style="background-image:linear-gradient(135deg,hsl(${h} 35% 32%),hsl(${h + 30} 40% 14%))">Other game</div>`;
+};
+const yoursBox = (k, cls) => state.images[k]
+  ? `<div class="${cls} yours" style="${bg(state.images[k])}"></div>`
+  : `<div class="${cls} yours ph" style="background-image:linear-gradient(135deg,#2d4a6a,#101a27)">${esc(state.name)}<span class="missing">${SPECS[k].label} missing</span></div>`;
+
+function capsulesHTML() {
+  const s = state, price = s.comingSoon ? 'Coming soon' : (s.price.trim() || 'Free');
+  const sec = (k, title, where, body) => `<section class="cap-sec"><h3>${title}</h3>
+    <div class="what">${SPECS[k].label}, ${SPECS[k].w}×${SPECS[k].h} · ${where}</div>${ckHTML(checkImg(k))}${body}</section>`;
+  const srow = i => `<div class="srow">${otherBox(i, 'sc')}<div class="nm">Other game</div><div class="dt">—</div><div class="pr">—</div></div>`;
+  const hcard = i => `<div class="hc-wrap">${otherBox(i, 'hc')}<div class="p"><span>Other game</span><span>—</span></div></div>`;
+  return `<div class="caps">
+    <h2>Where your art shows up</h2>
+    <p class="sub">Each capsule next to other games, at about the size it is shown. Yours has a blue outline. Upload art in Edit.</p>
+    ${sec('capsule', 'Library grid', 'players\' game library', `<div class="grid">${otherBox(0, 'tile')}${yoursBox('capsule', 'tile')}${[1, 2, 3, 4, 5].map(i => otherBox(i, 'tile')).join('')}</div>`)}
+    ${sec('main', 'Front page feature', 'big carousel at the top of the store', `<div class="feature">${yoursBox('main', 'mc')}
+      <div class="info"><div class="t">${esc(s.name)}</div>
+        <div class="mini-shots">${[0, 1, 2, 3].map(i => `<div style="${bg(s.screenshots[i]?.src)}"></div>`).join('')}</div>
+        <div class="st">${esc(price)}</div>
+        <div class="tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div></div>`)}
+    ${sec('small', 'Search results', 'search and small lists', `<div class="srch">${srow(0)}
+      <div class="srow yours">${yoursBox('small', 'sc')}<div class="nm">${esc(s.name)}</div><div class="dt">${esc(s.release)}</div><div class="pr">${esc(price)}</div></div>
+      ${srow(1)}${srow(2)}</div>`)}
+    ${sec('header', 'Store lists', 'top of your store page, wishlists, bundles and recommendations', `<div class="row4">${hcard(3)}
+      <div class="hc-wrap yours">${yoursBox('header', 'hc')}<div class="p"><span>${esc(s.name)}</span><span>${esc(price)}</span></div></div>
+      ${hcard(4)}${hcard(5)}</div>`)}
+  </div>`;
+}
+
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
-  $('#app').innerHTML = view === 'store' ? storeHTML() : libraryHTML();
+  $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : libraryHTML();
 }
 
 function renderModal() {
@@ -457,10 +587,10 @@ function editorHTML() {
   const list = (k, label) => `<label class="f"><span>${label} <em class="hint">(comma separated)</em></span><input data-k="${k}" data-list value="${esc(s[k].join(', '))}"></label>`;
   const ta = (k, label, rows) => `<label class="f"><span>${label}</span><textarea data-k="${k}" rows="${rows}">${esc(s[k])}</textarea></label>`;
   const chk = (k, label) => `<label class="chk"><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}> ${label}</label>`;
-  const img = (k, label, hint) => `<div class="f"><span>${label} <em class="hint">${hint}</em></span><div class="imgf">
+  const img = k => { const sp = SPECS[k]; return `<div class="f"><span>${sp.label} <em class="hint">${sp.w ? `${sp.w}×${sp.h}, ` : ''}${sp.hint}</em></span><div class="imgf">
       <div class="pv" style="${bg(s.images[k])}"></div>
       <label class="btn ghost">Choose…<input type="file" accept="image/*" data-img="${k}" hidden></label>
-      ${s.images[k] ? `<button class="rm" data-act="clearimg" data-k="${k}">Remove</button>` : ''}</div></div>`;
+      ${s.images[k] ? `<button class="rm" data-act="clearimg" data-k="${k}">Remove</button>` : ''}</div>${s.images[k] ? ckHTML(checkImg(k)) : ''}</div>`; };
   const slider = (k, label, max) => `<label class="f"><span>${label}: <b id="l${k}">${s.logo[k]}</b>%</span><input type="range" min="0" max="${max}" data-logo="${k}" value="${s.logo[k]}"></label>`;
   const types = ['REGULAR UPDATE', 'MAJOR UPDATE', 'PATCH NOTES', 'UPCOMING RELEASE', 'NEWS', 'EVENT'];
   return `<div class="ed-head"><h3>Edit page</h3><button class="ico" data-act="close" aria-label="Close editor">&#10005;</button></div>
@@ -477,14 +607,15 @@ function editorHTML() {
   </div>
 
   <div class="ed-sec"><h4>Artwork</h4>
-    ${img('hero', 'Library hero', '3840×1240, no text')}
-    ${img('logo', 'Library logo', '1280×720 PNG, transparent')}
+    <p class="hint">Sizes follow Steam's rules. A &#9888; means Steam would reject that file. See all capsules in the Capsules tab.</p>
+    ${img('hero')}${img('logo')}
     ${slider('x', 'Logo left', 90)}${slider('y', 'Logo top', 90)}${slider('w', 'Logo width', 100)}
-    ${img('header', 'Header capsule (store)', '920×430')}
+    ${img('capsule')}${img('header')}${img('main')}${img('small')}
   </div>
 
   <div class="ed-sec"><h4>Screenshots <em class="hint">1920×1080</em></h4>
-    <div class="shots">${s.screenshots.map((src, i) => `<div style="${bg(src)}"><button data-act="rmshot" data-i="${i}" aria-label="Remove screenshot">&#10005;</button></div>`).join('')}</div>
+    <div class="shots">${s.screenshots.map((x, i) => `<div style="${bg(x.src)}"><button data-act="rmshot" data-i="${i}" aria-label="Remove screenshot">&#10005;</button></div>`).join('')}</div>
+    ${s.screenshots.map((x, i) => { const c = checkShot(x); return c.ok ? '' : ckHTML({ ok: false, msg: `Screenshot ${i + 1}: ${c.msg}` }); }).join('')}
     <label class="btn ghost">Add screenshots…<input type="file" accept="image/*" multiple data-shots hidden></label>
   </div>
 
@@ -493,7 +624,7 @@ function editorHTML() {
       <div class="imgf"><div class="pv sq" style="${bg(a.icon)}"></div>
         <label class="btn ghost">Icon…<input type="file" accept="image/*" data-achicon="${a.id}" hidden></label>
         <label class="chk"><input type="checkbox" data-ach="${a.id}" data-f="unlocked" ${a.unlocked ? 'checked' : ''}> Unlocked</label>
-        <button class="rm" data-act="rmach" data-id="${a.id}">Delete</button></div>
+        <button class="rm" data-act="rmach" data-id="${a.id}">Delete</button></div>${ckHTML(checkIcon(a))}
       <label class="f"><span>Name</span><input data-ach="${a.id}" data-f="name" value="${esc(a.name)}"></label>
       <label class="f"><span>Description</span><input data-ach="${a.id}" data-f="desc" value="${esc(a.desc)}"></label>
       <label class="f"><span>Global unlock % (made-up stat for the preview)</span><input type="number" min="0" max="100" step="0.1" data-ach="${a.id}" data-f="pct" value="${a.pct}"></label>
@@ -530,6 +661,8 @@ function openEditor(open) {
   $('#editBtn').textContent = open ? 'Done' : 'Edit';
 }
 
+// Returns the (possibly downscaled) image plus its ORIGINAL size and whether it has
+// any transparent pixels, so the size checker judges the file the user picked.
 function readImg(file, max = 3840) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), im = new Image();
@@ -537,9 +670,13 @@ function readImg(file, max = 3840) {
       const k = Math.min(1, max / Math.max(im.width, im.height));
       const c = document.createElement('canvas');
       c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0, c.width, c.height);
+      const px = g.getImageData(0, 0, c.width, c.height).data;
+      let alpha = false;
+      for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { alpha = true; break; }
       URL.revokeObjectURL(url);
-      res(c.toDataURL('image/webp', 0.92));
+      res({ src: c.toDataURL('image/webp', 0.92), w: im.naturalWidth, h: im.naturalHeight, alpha });
     };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Not an image: ' + file.name)); };
     im.src = url;
@@ -561,10 +698,10 @@ ed.addEventListener('change', async e => {
   const t = e.target, d = t.dataset;
   if (t.type !== 'file' || !t.files.length) return;
   try {
-    if (d.img) state.images[d.img] = await readImg(t.files[0]);
-    else if ('shots' in d) for (const f of t.files) state.screenshots.push(await readImg(f, 1920));
-    else if (d.achicon) findAch(d.achicon).icon = await readImg(t.files[0], 256);
-    else if (d.newsimg) state.news.find(n => n.id === d.newsimg).image = await readImg(t.files[0], 960);
+    if (d.img) { const r = await readImg(t.files[0]); state.images[d.img] = r.src; state.meta[d.img] = { w: r.w, h: r.h, alpha: r.alpha }; }
+    else if ('shots' in d) for (const f of t.files) { const r = await readImg(f, 1920); state.screenshots.push({ src: r.src, w: r.w, h: r.h }); }
+    else if (d.achicon) { const r = await readImg(t.files[0], 256); const a = findAch(d.achicon); a.icon = r.src; a.iconMeta = { w: r.w, h: r.h }; }
+    else if (d.newsimg) state.news.find(n => n.id === d.newsimg).image = (await readImg(t.files[0], 960)).src;
   } catch (err) { alert(err.message); }
   commit(); renderEditor();
 });
@@ -573,7 +710,7 @@ ed.addEventListener('click', e => {
   const id = t.dataset.id;
   switch (t.dataset.act) {
     case 'close': openEditor(false); return;
-    case 'clearimg': state.images[t.dataset.k] = ''; break;
+    case 'clearimg': state.images[t.dataset.k] = ''; delete state.meta[t.dataset.k]; break;
     case 'rmshot': state.screenshots.splice(+t.dataset.i, 1); shot = 0; break;
     case 'addach': state.achievements.push({ id: uid(), name: 'New Achievement', desc: 'How to earn it.', icon: badge('?', Math.floor(Math.random() * 360)), pct: 10, unlocked: false }); break;
     case 'rmach': state.achievements = state.achievements.filter(a => a.id !== id); break;
@@ -631,7 +768,7 @@ $('#importIn').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await file.text());
     if (typeof data !== 'object' || !Array.isArray(data.achievements)) throw new Error('This file is not a Game Page Preview export.');
-    state = { ...defaults(), ...data, images: { ...defaults().images, ...data.images }, logo: { ...defaults().logo, ...data.logo } };
+    state = normalize(data);
     commit(); if (ed.classList.contains('open')) renderEditor();
   } catch (err) { alert('Import failed: ' + err.message); }
 });
@@ -642,7 +779,7 @@ document.addEventListener('keydown', e => {
 
 (async () => {
   const saved = await load();
-  state = saved ? { ...defaults(), ...saved } : defaults();
+  state = saved ? normalize(saved) : defaults();
   render();
 })();
 </script>

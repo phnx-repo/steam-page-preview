@@ -8,23 +8,30 @@ Load your own banner, logo, capsule art, screenshots, achievements and news post
 
 ## Use it
 
-1. Download `index.html` (or clone the repo).
-2. Open it in a browser (Chrome, Edge or Firefox). No install, server or build step.
-3. Click **Edit** (top right) and fill in your game.
+**Online:** https://phnx-repo.github.io/steam-page-preview/
 
-Switch between the **Library** and **Store** views at the top left.
+**Offline:** download `index.html` and open it in a browser (Chrome, Edge or Firefox). No install, server or build step.
+
+Click **Edit** (top right) and fill in your game. Switch between the **Library**, **Store** and **Capsules** views at the top left.
 
 ## Artwork sizes
 
-| Slot | Size |
-| --- | --- |
-| Library hero | 3840×1240, no text |
-| Library logo | 1280×720 PNG, transparent background |
-| Header capsule (store) | 920×430 |
-| Screenshots | 1920×1080 |
-| Achievement icons | square, 256×256 |
+The editor checks every image you add against these sizes and flags any that Steam would reject.
 
-Images are scaled down if larger and stored as WebP.
+| Slot | Size | Where it shows |
+| --- | --- | --- |
+| Library hero | 3840×1240, no text | Top of the library page |
+| Library logo | 1280 wide and/or 720 tall, transparent PNG | On top of the hero |
+| Library capsule | 600×900 | Library grid |
+| Header capsule | 920×430 | Top of the store page, wishlists, bundles |
+| Main capsule | 1232×706 | Front page feature carousel |
+| Small capsule | 462×174 | Search results and small lists |
+| Screenshots | at least 1280×720, 16:9 (1920×1080 recommended) | Store gallery |
+| Achievement icons | square, at least 64×64 (256×256 recommended) | Achievements |
+
+Sizes are from the [Steamworks graphical assets docs](https://partner.steamgames.com/doc/store/assets) as of December 2026. Valve can change them, so check the docs before you upload for real.
+
+Images are scaled down if larger and stored as WebP. The size check always uses the size of the file you picked.
 
 ## Your data
 
@@ -38,4 +45,9 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 
 - Library page: hero banner with a movable logo, Play/Stop with a play time counter, achievement progress, activity feed and news posts.
 - Achievements: locked and unlocked icons, unlock pop-up, full list with unlock dates and a made-up global unlock percentage.
+- Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
 - Store page: screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
+
+## License
+
+[MIT](LICENSE)
