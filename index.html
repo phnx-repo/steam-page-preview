@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Page Preview</title>
+<style>
+:root{--page:#1a1f29;--line:#3d4655;--text:#c7d5e0;--dim:#8b96a3;--link:#66c0f4;--g1:#6fa720;--g2:#4e7a14;--b1:#47bfff;--b2:#1a44c2}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--text);font:14px/1.45 "Segoe UI",Arial,Helvetica,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+input,textarea,select{font:inherit}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 16px;background:#171a21;border-bottom:1px solid #000;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.5px;color:#dcdedf;margin-right:12px}
+.tabs{display:flex;gap:4px}
+.tabs button{padding:6px 14px;border-radius:3px;color:var(--dim);font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:13px}
+.tabs button.on{color:#fff;background:#2a475e}
+.spacer{flex:1}
+.btn{padding:6px 14px;border-radius:3px;background:#2a475e;color:#fff;font-size:13px;cursor:pointer;display:inline-block}
+.btn:hover{background:#3b6a8c}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.ghost:hover{border-color:#6b7a8f}
+
+/* library */
+.lib{max-width:1600px;margin:0 auto}
+.hero{position:relative;width:100%;aspect-ratio:3840/1240;max-height:440px;background:#0f1722 center/cover no-repeat;overflow:hidden}
+.hero.noimg{background-image:linear-gradient(135deg,#2d4a6a,#101a27)}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(transparent,rgba(26,31,41,.85));pointer-events:none}
+.hero .logo{position:absolute;z-index:1}
+.hero .logo img{width:100%;display:block}
+.hero .logo span{display:block;font-weight:900;color:#fff;text-transform:uppercase;line-height:.95;text-shadow:0 4px 18px rgba(0,0,0,.6);word-break:break-word}
+.hero .empty{position:absolute;right:16px;bottom:12px;z-index:2;color:#aab4c0;font-size:12px}
+.bar{display:flex;align-items:center;gap:28px;padding:10px 20px;background:rgba(23,26,33,.75);flex-wrap:wrap}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;min-width:164px;padding:11px 28px;border-radius:2px;background:linear-gradient(90deg,var(--g1),var(--g2));color:#fff;font-size:20px;letter-spacing:.5px}
+.play:hover{filter:brightness(1.12)}
+.play.stop{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.play.busy{opacity:.75;cursor:progress}
+.stat .k{font-size:13px;color:#dcdedf;letter-spacing:1px;text-transform:uppercase}
+.stat .v{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}
+.mini{display:inline-block;width:90px;height:5px;background:#0f1218;border-radius:3px;overflow:hidden}
+.mini i,.bigbar i{display:block;height:100%;background:linear-gradient(90deg,#5c9ad6,#3779c9)}
+.bar-icons{margin-left:auto;display:flex;gap:8px}
+.ico{width:32px;height:32px;border-radius:3px;background:#3d4450;color:#dcdedf;font-size:16px;display:grid;place-items:center}
+.ico:hover{background:#67707b}
+.ico.on{color:#ff6b8b}
+.subnav{display:flex;flex-wrap:wrap;gap:4px 40px;margin:12px 20px;padding:10px 20px;background:rgba(62,71,86,.35);border-radius:2px}
+.subnav a{color:var(--dim);font-size:13px;cursor:default}
+.subnav a[data-act]{cursor:pointer}
+.subnav a[data-act]:hover{color:#fff}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding:8px 20px 40px}
+h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px 0 10px;text-transform:uppercase}
+.say{width:100%;padding:10px 12px;background:rgba(62,71,86,.45);border:1px solid transparent;color:#fff;border-radius:2px}
+.say:focus{outline:none;border-color:#4b6b88}
+.day{margin:24px 0 8px;font-size:13px;letter-spacing:1px;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:4px;text-transform:uppercase}
+.news{display:flex;gap:16px;padding:12px;background:rgba(62,71,86,.35);border-radius:2px;margin-bottom:10px}
+.news .thumb{width:276px;aspect-ratio:16/9;flex:none;background:#0f1722 center/cover no-repeat}
+.news .thumb.noimg{background-image:linear-gradient(135deg,#2d4a6a,#101a27)}
+.news .type{font-size:12px;color:var(--dim);letter-spacing:.5px;text-transform:uppercase}
+.news h5{margin:2px 0 8px;font-size:17px;font-weight:400;color:#fff}
+.news p{margin:0;color:var(--dim);font-size:13px;white-space:pre-line}
+.post{padding:10px 12px;background:rgba(62,71,86,.35);border-radius:2px;margin-bottom:8px}
+.post b{color:var(--link);font-weight:500}
+.card{padding:12px;background:rgba(62,71,86,.45);border-radius:2px}
+.bigbar{height:10px;background:#0f1218;border-radius:5px;overflow:hidden;margin:8px 0 14px}
+.lbl{font-size:13px;color:var(--dim);margin:10px 0 6px}
+.icons{display:flex;flex-wrap:wrap;gap:6px}
+.ach{width:48px;height:48px;object-fit:cover;border-radius:2px;cursor:pointer;background:#0f1722;transition:transform .12s}
+.ach:hover{transform:scale(1.08)}
+.locked{filter:grayscale(1) brightness(.55)}
+.more{display:block;text-align:right;margin-top:14px;color:var(--dim);font-size:13px;cursor:pointer}
+.more:hover{color:#fff}
+.hint{font-size:12px;color:var(--dim);font-style:normal}
+
+/* store */
+.store{background:#1b2838}
+.store-in{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+.crumbs{font-size:12px;color:#8f98a0}
+.crumbs span{color:var(--link)}
+.s-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;flex-wrap:wrap}
+.s-head h1{margin:0;font-size:26px;font-weight:400;color:#fff}
+.s-head .acts{display:flex;gap:6px}
+.s-top{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:16px;background:rgba(0,0,0,.2)}
+.media-main{aspect-ratio:16/9;background:#000 center/contain no-repeat;display:grid;place-items:center;color:var(--dim);font-size:13px}
+.thumbs{display:flex;gap:4px;overflow-x:auto;padding:6px 0}
+.thumbs button{flex:none;width:116px;aspect-ratio:16/9;background:#000 center/cover no-repeat;opacity:.6;border:2px solid transparent}
+.thumbs button.on,.thumbs button:hover{opacity:1}
+.thumbs button.on{border-color:#fff}
+.s-side{padding:0 12px 12px 0}
+.s-side img.cap{width:100%;display:block;aspect-ratio:920/430;object-fit:cover}
+.capph{aspect-ratio:920/430;display:grid;place-items:center;background:linear-gradient(135deg,#2d4a6a,#101a27);color:#fff;font-weight:700;font-size:22px;text-align:center;padding:8px}
+.s-side p{font-size:13px;margin:10px 0}
+.kv{display:grid;grid-template-columns:110px 1fr;font-size:12px;row-gap:4px;margin:8px 0}
+.kv .k{color:#556772;text-transform:uppercase}
+.kv .v{color:var(--link)}
+.kv .v.plain{color:#8f98a0}
+.tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.tag{background:rgba(103,193,245,.2);color:#67c1f5;font-size:11px;padding:2px 7px;border-radius:2px}
+.btn-wish{background:rgba(103,193,245,.2);color:#67c1f5;padding:7px 14px;border-radius:2px;font-size:14px}
+.btn-wish:hover{background:#67c1f5;color:#fff}
+.btn-wish.on{background:#67c1f5;color:#fff}
+.s-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:20px}
+.ea,.soon{background:rgba(0,0,0,.25);border-left:3px solid #67c1f5;padding:12px 14px;margin-bottom:24px}
+.ea h3,.soon h3{margin:0 0 4px;color:#fff;font-size:17px;font-weight:400}
+.ea p,.soon p{margin:0 0 8px;color:#acb2b8;font-size:13px}
+.buy{position:relative;background:linear-gradient(-60deg,rgba(226,244,255,.3) 5%,rgba(84,107,115,.3) 95%);padding:16px 16px 34px;margin-bottom:32px;border-radius:2px}
+.buy h2{margin:0;font-size:21px;font-weight:400;color:#fff}
+.buy .row{position:absolute;right:16px;bottom:-16px;display:flex;background:#000;padding:2px;border-radius:2px}
+.buy .price{padding:0 12px;display:grid;place-items:center;font-size:13px}
+.cartbtn{padding:8px 15px;border-radius:2px;color:#d2efa9;background:linear-gradient(90deg,#75b022 5%,#588a1b 95%)}
+.cartbtn:hover{filter:brightness(1.15);color:#fff}
+.cartbtn.on{background:linear-gradient(90deg,var(--b1),var(--b2));color:#fff}
+.sec{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#fff;border-bottom:1px solid #3b6e8c;padding-bottom:4px;margin:24px 0 10px}
+.about p{color:#acb2b8;margin:0 0 12px;white-space:pre-line}
+.feat div{padding:6px 8px;background:rgba(103,193,245,.1);color:#67c1f5;margin-bottom:2px;font-size:13px}
+.achblock{margin-top:16px;padding:10px;background:rgba(0,0,0,.2);font-size:13px}
+.achblock .icons{margin-top:8px}
+.achblock .ach{cursor:pointer}
+
+/* editor */
+.editor{position:fixed;top:49px;right:0;bottom:0;width:min(440px,100vw);background:#12161d;border-left:1px solid #000;overflow-y:auto;z-index:30;transform:translateX(100%);transition:transform .2s;padding:12px 16px 60px}
+.editor.open{transform:none}
+.ed-head{display:flex;justify-content:space-between;align-items:center}
+.ed-head h3{margin:0;color:#fff;font-weight:500}
+.ed-sec{border-top:1px solid var(--line);padding-top:6px;margin-top:16px}
+.ed-sec>h4{margin:8px 0}
+.f{display:block;margin:8px 0}
+.f>span{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+.f input:not([type=checkbox]):not([type=range]),.f textarea,.f select{width:100%;padding:6px 8px;background:#1f2530;border:1px solid var(--line);border-radius:3px;color:#fff}
+.f input[type=range]{width:100%}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0}
+.imgf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pv{width:96px;height:54px;background:#000 center/contain no-repeat;border:1px solid var(--line);flex:none}
+.pv.sq{width:54px}
+.item{background:#1a1f28;border:1px solid var(--line);border-radius:3px;padding:8px;margin:8px 0}
+.rm{color:#ff8a8a;font-size:12px;margin-left:auto}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.shots div{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.shots button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.75);color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px}
+
+/* modal + toasts */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:40;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:#1b2838;width:min(760px,100%);max-height:640px;overflow:auto;border-radius:4px;box-shadow:0 10px 40px #000}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#171a21;position:sticky;top:0;color:#fff}
+.mprog{padding:12px 18px 0}
+.arow{display:flex;gap:14px;align-items:center;padding:10px 18px;border-top:1px solid #2a3442}
+.arow img{width:64px;height:64px;object-fit:cover;flex:none}
+.arow .mid{flex:1;min-width:0}
+.arow b{color:#fff;font-weight:500}
+.arow .d{color:var(--dim);font-size:13px}
+.gp{position:relative;height:16px;background:#0f1218;margin-top:6px;border-radius:2px;overflow:hidden;font-size:11px}
+.gp i{position:absolute;inset:0 auto 0 0;background:#2a475e}
+.gp span{position:relative;padding-left:6px;line-height:16px}
+.arow .r{text-align:right;font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;gap:12px;align-items:center;width:300px;max-width:calc(100vw - 32px);padding:10px;background:linear-gradient(135deg,#2c3442,#1a1f29);box-shadow:0 6px 24px rgba(0,0,0,.6);border-radius:3px;animation:tin .35s ease-out}
+.toast img{width:56px;height:56px;object-fit:cover}
+.toast .t1{color:#fff;font-weight:600}
+.toast .t2{color:var(--dim);font-size:13px}
+.toast.out{animation:tout .35s ease-in forwards}
+@keyframes tin{from{transform:translateY(120%);opacity:0}}
+@keyframes tout{to{transform:translateY(120%);opacity:0}}
+
+@media (max-width:860px){
+  .cols,.s-top,.s-body{grid-template-columns:1fr}
+  .s-side{padding:0 12px 12px}
+  .news{flex-direction:column}.news .thumb{width:100%}
+  .bar{gap:16px;padding:10px 16px}.subnav{margin:12px 16px}.cols{padding:8px 16px 40px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Game Page Preview</div>
+  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button></div>
+  <div class="spacer"></div>
+  <button id="editBtn" class="btn">Edit</button>
+  <button id="exportBtn" class="btn ghost">Export</button>
+  <label class="btn ghost">Import<input type="file" id="importIn" accept=".json,application/json" hidden></label>
+</header>
+<main id="app"></main>
+<aside id="editor" class="editor" aria-label="Editor"></aside>
+<div id="modal" class="modal" hidden></div>
+<div id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const bg = src => src ? `background-image:url('${src}')` : '';
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+// ---------- storage (IndexedDB: images are too big for localStorage) ----------
+let dbP;
+function db() {
+  return dbP ??= new Promise((res, rej) => {
+    const r = indexedDB.open('game-page-preview', 1); // throws in sandboxed frames; the promise turns that into a rejection
+    r.onblocked = () => rej(new Error('IndexedDB blocked'));
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function load() {
+  try {
+    const d = await db();
+    return await new Promise(res => {
+      const q = d.transaction('kv').objectStore('kv').get('project');
+      q.onsuccess = () => res(q.result); q.onerror = () => res(null);
+    });
+  } catch { return null; }
+}
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put(state, 'project'); }
+    catch (e) { console.error('Save failed', e); }
+  }, 300);
+}
+
+// ---------- sample project ----------
+function badge(text, hue) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 128, 128);
+  gr.addColorStop(0, `hsl(${hue} 60% 45%)`); gr.addColorStop(1, `hsl(${hue + 40} 70% 18%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.strokeRect(6, 6, 116, 116);
+  g.fillStyle = '#fff'; g.font = 'bold 44px "Segoe UI", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 64, 68);
+  return c.toDataURL('image/png');
+}
+function defaults() {
+  const past = new Date(); past.setDate(past.getDate() - 24);
+  return {
+    name: 'My Game', developer: 'Your Studio', publisher: 'Your Studio',
+    release: 'Coming soon', comingSoon: true, earlyAccess: false, price: '$19.99',
+    shortDesc: 'One or two sentences that sell your game. This sits next to the header capsule on the store page.',
+    longDesc: 'Write your full "About This Game" text here.\n\nBlank lines start new paragraphs.',
+    tags: ['Indie', 'Simulation', 'Strategy', 'City Builder'],
+    features: ['Single-player', 'Achievements', 'Cloud Saves'],
+    images: { hero: '', logo: '', header: '', capsule: '' },
+    logo: { x: 4, y: 28, w: 32 },
+    screenshots: [],
+    achievements: [
+      { id: uid(), name: 'First Steps', desc: 'Finish the tutorial.', icon: badge('1', 200), pct: 78.4, unlocked: false },
+      { id: uid(), name: 'Getting Started', desc: 'Reach 1,000 points.', icon: badge('1K', 160), pct: 52.1, unlocked: false },
+      { id: uid(), name: 'Big Leagues', desc: 'Reach 20,000 points.', icon: badge('20K', 260), pct: 21.7, unlocked: false },
+      { id: uid(), name: 'Legend', desc: 'Reach 100,000 points.', icon: badge('100K', 300), pct: 6.3, unlocked: false },
+      { id: uid(), name: 'The Elite', desc: 'Something only 2% of players will do.', icon: badge('2%', 20), pct: 2.0, unlocked: false },
+    ],
+    news: [
+      { id: uid(), type: 'REGULAR UPDATE', title: 'Patch 1.1', date: isoDay(), body: 'Write your patch notes here. Edit or delete this post in the editor.', image: '' },
+      { id: uid(), type: 'UPCOMING RELEASE', title: 'My Game enters Early Access soon', date: isoDay(past), body: 'An announcement post, the kind you would publish before launch.', image: '' },
+    ],
+    activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
+  };
+}
+
+// ---------- state ----------
+// localStorage throws in sandboxed frames; a remembered tab is optional, so fail quietly.
+const pref = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+let state, view = pref.get('gpp-view') || 'library', shot = 0, modalOpen = false;
+const run = { mode: 'idle', timer: null };
+const findAch = id => state.achievements.find(a => a.id === id);
+function commit() { save(); render(); }
+function setView(v) { view = v; pref.set('gpp-view', v); shot = 0; render(); scrollTo(0, 0); }
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${(s / 3600).toFixed(1)} hours`;
+}
+function parseDay(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(d || 0);
+}
+function dayLabel(d) {
+  const t = parseDay(d);
+  if (isoDay(t) === isoDay()) return 'Today';
+  return t.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+// ---------- achievements ----------
+function setUnlocked(a, v) {
+  a.unlocked = v; a.unlockedAt = v ? Date.now() : null;
+  if (v) toast(a);
+}
+function toggleAch(id) {
+  const a = findAch(id); if (!a) return;
+  setUnlocked(a, !a.unlocked);
+  const cb = $(`#editor [data-ach="${id}"][data-f="unlocked"]`); if (cb) cb.checked = a.unlocked;
+  commit(); renderModal();
+}
+function toast(a) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<img src="${a.icon}" alt=""><div><div class="t1">Achievement Unlocked!</div><div class="t2">${esc(a.name)}</div></div>`;
+  $('#toasts').append(el);
+  setTimeout(() => { el.classList.add('out'); el.addEventListener('animationend', () => el.remove()); }, 4500);
+}
+const achImg = (a, act = 'toggle') =>
+  `<img class="ach ${a.unlocked ? '' : 'locked'}" src="${a.icon}" alt="${esc(a.name)}" title="${esc(a.name)} — ${esc(a.desc)}${act === 'toggle' ? (a.unlocked ? ' (click to re-lock)' : ' (click to unlock)') : ''}" data-act="${act}" data-id="${a.id}">`;
+
+// ---------- play button ----------
+function play() {
+  if (run.mode === 'idle') {
+    run.mode = 'launching'; render();
+    setTimeout(() => {
+      run.mode = 'running'; render();
+      run.timer = setInterval(() => {
+        state.playtimeSec++;
+        const el = $('#ptime'); if (el) el.textContent = fmtTime(state.playtimeSec);
+        if (state.playtimeSec % 10 === 0) save();
+      }, 1000);
+    }, 1200);
+  } else if (run.mode === 'running') {
+    clearInterval(run.timer); run.mode = 'idle'; commit();
+  }
+}
+
+// ---------- views ----------
+function libraryHTML() {
+  const s = state, A = s.achievements, un = A.filter(a => a.unlocked), pct = A.length ? Math.round(un.length / A.length * 100) : 0;
+  const l = s.logo;
+  const playLabel = { idle: '&#9654;&nbsp; PLAY', launching: 'LAUNCHING…', running: '&#9632;&nbsp; STOP' }[run.mode];
+  const feed = [
+    ...s.news.map(n => ({ kind: 'news', t: parseDay(n.date).getTime(), day: n.date, n })),
+    ...s.activity.map(p => ({ kind: 'post', t: new Date(p.date).getTime(), day: isoDay(new Date(p.date)), p })),
+  ].sort((a, b) => b.t - a.t);
+  let lastDay = '', feedHTML = '';
+  for (const it of feed) {
+    if (it.day !== lastDay) { feedHTML += `<div class="day">${esc(dayLabel(it.day))}</div>`; lastDay = it.day; }
+    feedHTML += it.kind === 'news'
+      ? `<div class="news"><div class="thumb ${it.n.image ? '' : 'noimg'}" style="${bg(it.n.image)}"></div><div><div class="type">${esc(it.n.type)}</div><h5>${esc(it.n.title)}</h5><p>${esc(it.n.body)}</p></div></div>`
+      : `<div class="post"><b>You</b> posted: ${esc(it.p.text)}</div>`;
+  }
+  return `<div class="lib">
+    <div class="hero ${s.images.hero ? '' : 'noimg'}" style="${bg(s.images.hero)}">
+      <div class="logo" style="left:${l.x}%;top:${l.y}%;width:${l.w}%">
+        ${s.images.logo ? `<img src="${s.images.logo}" alt="${esc(s.name)}">` : `<span style="font-size:min(${(l.w * .16).toFixed(2)}vw,${(l.w * .16 * 16).toFixed(0)}px)">${esc(s.name)}</span>`}
+      </div>
+      ${s.images.hero ? '' : '<div class="empty">Add a hero image (3840×1240) and logo in Edit</div>'}
+    </div>
+    <div class="bar">
+      <button class="play ${run.mode === 'running' ? 'stop' : ''} ${run.mode === 'launching' ? 'busy' : ''}" data-act="play">${playLabel}</button>
+      <div class="stat"><div class="k">Cloud Status</div><div class="v">Up to date</div></div>
+      <div class="stat"><div class="k">Play Time</div><div class="v" id="ptime">${fmtTime(s.playtimeSec)}</div></div>
+      <div class="stat"><div class="k">Achievements</div><div class="v">${un.length}/${A.length} <span class="mini"><i style="width:${pct}%"></i></span></div></div>
+      <div class="bar-icons">
+        <button class="ico" data-act="edit" title="Edit page" aria-label="Edit page">&#9881;</button>
+        <button class="ico" data-act="store" title="Store page" aria-label="Store page">&#9432;</button>
+        <button class="ico ${s.favorite ? 'on' : ''}" data-act="fav" title="Favorite" aria-label="Favorite">&#9829;</button>
+      </div>
+    </div>
+    <nav class="subnav"><a data-act="store">Store Page</a><a>Community Hub</a><a>Discussions</a><a>Guides</a><a>Workshop</a><a>Support</a></nav>
+    <div class="cols">
+      <section>
+        <h4>Activity</h4>
+        <input class="say" placeholder="Say something about this game to your friends… (Enter to post)">
+        ${feedHTML}
+      </section>
+      <aside>
+        <h4>Achievements</h4>
+        <div class="card">
+          <div>You've unlocked ${un.length}/${A.length} <span class="hint">(${pct}%)</span></div>
+          <div class="bigbar"><i style="width:${pct}%"></i></div>
+          ${un.length ? `<div class="lbl">Unlocked Achievements</div><div class="icons">${un.map(a => achImg(a)).join('')}</div>` : ''}
+          ${un.length < A.length ? `<div class="lbl">Locked Achievements</div><div class="icons">${A.filter(a => !a.unlocked).map(a => achImg(a)).join('')}</div>` : ''}
+          <a class="more" data-act="achs">View My Achievements</a>
+        </div>
+        <p class="hint">Click an achievement icon to unlock it and see the pop-up.</p>
+      </aside>
+    </div>
+  </div>`;
+}
+
+function storeHTML() {
+  const s = state, A = s.achievements, shots = s.screenshots;
+  const cur = shots[Math.min(shot, shots.length - 1)];
+  const paras = s.longDesc.split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
+  const price = s.price.trim();
+  const wish = `<button class="btn-wish ${s.wishlisted ? 'on' : ''}" data-act="wish">${s.wishlisted ? '&#10003; On Wishlist' : 'Add to your Wishlist'}</button>`;
+  return `<div class="store"><div class="store-in">
+    <div class="crumbs"><span>All Games</span> &gt; <span>${esc(s.tags[0] || 'Games')}</span> &gt; <span>${esc(s.name)}</span></div>
+    <div class="s-head"><h1>${esc(s.name)}</h1><div class="acts">${wish}<button class="btn ghost" data-act="library">View in Library</button></div></div>
+    <div class="s-top">
+      <div>
+        <div class="media-main" style="${bg(cur)}">${cur ? '' : 'Add screenshots (1920×1080) in Edit'}</div>
+        ${shots.length > 1 ? `<div class="thumbs">${shots.map((src, i) => `<button class="${i === shot ? 'on' : ''}" style="${bg(src)}" data-act="shot" data-i="${i}" aria-label="Screenshot ${i + 1}"></button>`).join('')}</div>` : ''}
+      </div>
+      <div class="s-side">
+        ${s.images.header ? `<img class="cap" src="${s.images.header}" alt="">` : `<div class="capph">${esc(s.name)}</div>`}
+        <p>${esc(s.shortDesc)}</p>
+        <div class="kv">
+          <div class="k">All Reviews:</div><div class="v plain">No user reviews</div>
+          <div class="k">Release Date:</div><div class="v plain">${esc(s.release)}</div>
+          <div class="k">Developer:</div><div class="v">${esc(s.developer)}</div>
+          <div class="k">Publisher:</div><div class="v">${esc(s.publisher)}</div>
+        </div>
+        <div class="tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="s-body">
+      <div>
+        ${s.earlyAccess ? `<div class="ea"><h3>Early Access Game</h3><p>Play now and help shape the game while it is still in development.</p></div>` : ''}
+        ${s.comingSoon
+          ? `<div class="soon"><h3>This game is not yet available</h3><p>Planned release date: ${esc(s.release)}</p>${wish}</div>`
+          : `<div class="buy"><h2>${price ? 'Buy' : 'Play'} ${esc(s.name)}</h2><div class="row"><div class="price">${price ? esc(price) : 'Free To Play'}</div><button class="cartbtn ${s.inCart ? 'on' : ''}" data-act="cart">${s.inCart ? 'In Cart' : price ? 'Add to Cart' : 'Play Game'}</button></div></div>`}
+        <div class="sec">About This Game</div>
+        <div class="about">${paras}</div>
+      </div>
+      <aside>
+        <div class="feat">${s.features.map(f => `<div>${esc(f)}${f.toLowerCase() === 'achievements' ? ` (${A.length})` : ''}</div>`).join('')}</div>
+        ${A.length ? `<div class="achblock">Includes ${A.length} achievement${A.length === 1 ? '' : 's'}
+          <div class="icons">${A.slice(0, 4).map(a => achImg({ ...a, unlocked: true }, 'achs')).join('')}</div>
+          <a class="more" data-act="achs">View all ${A.length}</a></div>` : ''}
+      </aside>
+    </div>
+  </div></div>`;
+}
+
+function render() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $('#app').innerHTML = view === 'store' ? storeHTML() : libraryHTML();
+}
+
+function renderModal() {
+  const m = $('#modal');
+  if (!modalOpen) { m.hidden = true; m.innerHTML = ''; return; }
+  const A = [...state.achievements].sort((a, b) => b.unlocked - a.unlocked);
+  const u = A.filter(a => a.unlocked).length, pct = A.length ? Math.round(u / A.length * 100) : 0;
+  m.hidden = false;
+  m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Achievements">
+    <div class="mhead"><b>${esc(state.name)} — Achievements</b><button class="ico" data-act="close" aria-label="Close">&#10005;</button></div>
+    <div class="mprog">You've unlocked ${u} of ${A.length} (${pct}%)<div class="bigbar"><i style="width:${pct}%"></i></div></div>
+    ${A.map(a => `<div class="arow">
+      <img class="${a.unlocked ? '' : 'locked'}" src="${a.icon}" alt="">
+      <div class="mid"><b>${esc(a.name)}</b><div class="d">${esc(a.desc)}</div>
+        <div class="gp"><i style="width:${Math.min(100, Math.max(0, +a.pct || 0))}%"></i><span>${(+a.pct || 0).toFixed(1)}% of players have this achievement</span></div></div>
+      <div class="r">${a.unlocked && a.unlockedAt ? `Unlocked ${new Date(a.unlockedAt).toLocaleString()}` : ''}
+        <button class="btn ghost" data-act="toggle" data-id="${a.id}">${a.unlocked ? 'Lock' : 'Unlock'}</button></div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ---------- editor ----------
+function editorHTML() {
+  const s = state;
+  const f = (k, label, ph = '') => `<label class="f"><span>${label}</span><input data-k="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}"></label>`;
+  const list = (k, label) => `<label class="f"><span>${label} <em class="hint">(comma separated)</em></span><input data-k="${k}" data-list value="${esc(s[k].join(', '))}"></label>`;
+  const ta = (k, label, rows) => `<label class="f"><span>${label}</span><textarea data-k="${k}" rows="${rows}">${esc(s[k])}</textarea></label>`;
+  const chk = (k, label) => `<label class="chk"><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}> ${label}</label>`;
+  const img = (k, label, hint) => `<div class="f"><span>${label} <em class="hint">${hint}</em></span><div class="imgf">
+      <div class="pv" style="${bg(s.images[k])}"></div>
+      <label class="btn ghost">Choose…<input type="file" accept="image/*" data-img="${k}" hidden></label>
+      ${s.images[k] ? `<button class="rm" data-act="clearimg" data-k="${k}">Remove</button>` : ''}</div></div>`;
+  const slider = (k, label, max) => `<label class="f"><span>${label}: <b id="l${k}">${s.logo[k]}</b>%</span><input type="range" min="0" max="${max}" data-logo="${k}" value="${s.logo[k]}"></label>`;
+  const types = ['REGULAR UPDATE', 'MAJOR UPDATE', 'PATCH NOTES', 'UPCOMING RELEASE', 'NEWS', 'EVENT'];
+  return `<div class="ed-head"><h3>Edit page</h3><button class="ico" data-act="close" aria-label="Close editor">&#10005;</button></div>
+  <p class="hint">Changes save in this browser automatically. Use Export to back up or move the project.</p>
+
+  <div class="ed-sec"><h4>Basics</h4>
+    ${f('name', 'Game name')}${f('developer', 'Developer')}${f('publisher', 'Publisher')}
+    ${f('release', 'Release date (any text)', 'e.g. Q3 2027')}
+    ${chk('comingSoon', 'Coming soon (store shows wishlist box instead of buy box)')}
+    ${chk('earlyAccess', 'Early Access')}
+    ${f('price', 'Price (shown as typed, blank = free)', '$19.99')}
+    ${list('tags', 'Tags')}${list('features', 'Features')}
+    ${ta('shortDesc', 'Short description', 3)}${ta('longDesc', 'About this game', 7)}
+  </div>
+
+  <div class="ed-sec"><h4>Artwork</h4>
+    ${img('hero', 'Library hero', '3840×1240, no text')}
+    ${img('logo', 'Library logo', '1280×720 PNG, transparent')}
+    ${slider('x', 'Logo left', 90)}${slider('y', 'Logo top', 90)}${slider('w', 'Logo width', 100)}
+    ${img('header', 'Header capsule (store)', '920×430')}
+  </div>
+
+  <div class="ed-sec"><h4>Screenshots <em class="hint">1920×1080</em></h4>
+    <div class="shots">${s.screenshots.map((src, i) => `<div style="${bg(src)}"><button data-act="rmshot" data-i="${i}" aria-label="Remove screenshot">&#10005;</button></div>`).join('')}</div>
+    <label class="btn ghost">Add screenshots…<input type="file" accept="image/*" multiple data-shots hidden></label>
+  </div>
+
+  <div class="ed-sec"><h4>Achievements <em class="hint">icons: square, 256×256</em></h4>
+    ${s.achievements.map(a => `<div class="item">
+      <div class="imgf"><div class="pv sq" style="${bg(a.icon)}"></div>
+        <label class="btn ghost">Icon…<input type="file" accept="image/*" data-achicon="${a.id}" hidden></label>
+        <label class="chk"><input type="checkbox" data-ach="${a.id}" data-f="unlocked" ${a.unlocked ? 'checked' : ''}> Unlocked</label>
+        <button class="rm" data-act="rmach" data-id="${a.id}">Delete</button></div>
+      <label class="f"><span>Name</span><input data-ach="${a.id}" data-f="name" value="${esc(a.name)}"></label>
+      <label class="f"><span>Description</span><input data-ach="${a.id}" data-f="desc" value="${esc(a.desc)}"></label>
+      <label class="f"><span>Global unlock % (made-up stat for the preview)</span><input type="number" min="0" max="100" step="0.1" data-ach="${a.id}" data-f="pct" value="${a.pct}"></label>
+    </div>`).join('')}
+    <button class="btn ghost" data-act="addach">+ Add achievement</button>
+  </div>
+
+  <div class="ed-sec"><h4>News posts</h4>
+    ${s.news.map(n => `<div class="item">
+      <div class="imgf"><div class="pv" style="${bg(n.image)}"></div>
+        <label class="btn ghost">Image…<input type="file" accept="image/*" data-newsimg="${n.id}" hidden></label>
+        <button class="rm" data-act="rmnews" data-id="${n.id}">Delete</button></div>
+      <label class="f"><span>Type</span><select data-news="${n.id}" data-f="type">${types.map(t => `<option ${t === n.type ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="f"><span>Date</span><input type="date" data-news="${n.id}" data-f="date" value="${esc(n.date)}"></label>
+      <label class="f"><span>Title</span><input data-news="${n.id}" data-f="title" value="${esc(n.title)}"></label>
+      <label class="f"><span>Text</span><textarea rows="3" data-news="${n.id}" data-f="body">${esc(n.body)}</textarea></label>
+    </div>`).join('')}
+    <button class="btn ghost" data-act="addnews">+ Add news post</button>
+  </div>
+
+  <div class="ed-sec"><h4>Reset</h4>
+    <button class="btn ghost" data-act="resetprog">Reset progress (achievements, play time, posts)</button>
+    <p></p><button class="btn ghost" data-act="reset">Start over from the sample project</button>
+  </div>`;
+}
+function renderEditor() {
+  const ed = $('#editor'), top = ed.scrollTop;
+  ed.innerHTML = editorHTML(); ed.scrollTop = top;
+}
+function openEditor(open) {
+  const ed = $('#editor');
+  if (open) renderEditor();
+  ed.classList.toggle('open', open);
+  $('#editBtn').textContent = open ? 'Done' : 'Edit';
+}
+
+function readImg(file, max = 3840) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/webp', 0.92));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Not an image: ' + file.name)); };
+    im.src = url;
+  });
+}
+
+const ed = $('#editor');
+ed.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (t.type === 'file') return;
+  if (d.k) state[d.k] = t.type === 'checkbox' ? t.checked : 'list' in d ? t.value.split(',').map(x => x.trim()).filter(Boolean) : t.value;
+  else if (d.logo) { state.logo[d.logo] = +t.value; $('#l' + d.logo).textContent = t.value; }
+  else if (d.ach) { const a = findAch(d.ach); if (d.f === 'unlocked') setUnlocked(a, t.checked); else a[d.f] = d.f === 'pct' ? +t.value : t.value; }
+  else if (d.news) state.news.find(n => n.id === d.news)[d.f] = t.value;
+  else return;
+  commit(); renderModal();
+});
+ed.addEventListener('change', async e => {
+  const t = e.target, d = t.dataset;
+  if (t.type !== 'file' || !t.files.length) return;
+  try {
+    if (d.img) state.images[d.img] = await readImg(t.files[0]);
+    else if ('shots' in d) for (const f of t.files) state.screenshots.push(await readImg(f, 1920));
+    else if (d.achicon) findAch(d.achicon).icon = await readImg(t.files[0], 256);
+    else if (d.newsimg) state.news.find(n => n.id === d.newsimg).image = await readImg(t.files[0], 960);
+  } catch (err) { alert(err.message); }
+  commit(); renderEditor();
+});
+ed.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const id = t.dataset.id;
+  switch (t.dataset.act) {
+    case 'close': openEditor(false); return;
+    case 'clearimg': state.images[t.dataset.k] = ''; break;
+    case 'rmshot': state.screenshots.splice(+t.dataset.i, 1); shot = 0; break;
+    case 'addach': state.achievements.push({ id: uid(), name: 'New Achievement', desc: 'How to earn it.', icon: badge('?', Math.floor(Math.random() * 360)), pct: 10, unlocked: false }); break;
+    case 'rmach': state.achievements = state.achievements.filter(a => a.id !== id); break;
+    case 'addnews': state.news.unshift({ id: uid(), type: 'NEWS', title: 'New post', date: isoDay(), body: '', image: '' }); break;
+    case 'rmnews': state.news = state.news.filter(n => n.id !== id); break;
+    case 'resetprog':
+      state.achievements.forEach(a => { a.unlocked = false; a.unlockedAt = null; });
+      Object.assign(state, { playtimeSec: 0, activity: [], wishlisted: false, inCart: false, favorite: false });
+      break;
+    case 'reset':
+      if (!confirm('Replace everything with the sample project? Your images and text will be lost. Export first if you want a backup.')) return;
+      state = defaults(); break;
+    default: return;
+  }
+  commit(); renderEditor(); renderModal();
+});
+
+// ---------- page events ----------
+$('#app').addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  switch (t.dataset.act) {
+    case 'play': play(); break;
+    case 'store': setView('store'); break;
+    case 'library': setView('library'); break;
+    case 'edit': openEditor(true); break;
+    case 'fav': state.favorite = !state.favorite; commit(); break;
+    case 'toggle': toggleAch(t.dataset.id); break;
+    case 'achs': modalOpen = true; renderModal(); break;
+    case 'wish': state.wishlisted = !state.wishlisted; commit(); break;
+    case 'cart': state.inCart = !state.inCart; commit(); break;
+    case 'shot': shot = +t.dataset.i; render(); break;
+  }
+});
+$('#app').addEventListener('keydown', e => {
+  if (!e.target.matches('.say') || e.key !== 'Enter' || !e.target.value.trim()) return;
+  state.activity.push({ id: uid(), text: e.target.value.trim(), date: new Date().toISOString() });
+  commit(); $('.say').focus();
+});
+$('#modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') { modalOpen = false; renderModal(); return; }
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  if (t.dataset.act === 'close') { modalOpen = false; renderModal(); }
+  if (t.dataset.act === 'toggle') toggleAch(t.dataset.id);
+});
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('#editBtn').addEventListener('click', () => openEditor(!ed.classList.contains('open')));
+$('#exportBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
+  a.download = (state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game') + '-page.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#importIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (typeof data !== 'object' || !Array.isArray(data.achievements)) throw new Error('This file is not a Game Page Preview export.');
+    state = { ...defaults(), ...data, images: { ...defaults().images, ...data.images }, logo: { ...defaults().logo, ...data.logo } };
+    commit(); if (ed.classList.contains('open')) renderEditor();
+  } catch (err) { alert('Import failed: ' + err.message); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (modalOpen) { modalOpen = false; renderModal(); } else openEditor(false);
+});
+
+(async () => {
+  const saved = await load();
+  state = saved ? { ...defaults(), ...saved } : defaults();
+  render();
+})();
+</script>
+</body>
+</html>
