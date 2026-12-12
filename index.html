@@ -304,7 +304,7 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 <body>
 <header class="top">
   <div class="brand">Game Page Preview</div>
-  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button><button data-view="maker">Capsule maker</button></div>
+  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button><button data-view="maker">Capsule maker</button><button data-view="press">Press kit</button></div>
   <div class="spacer"></div>
   <select id="projSel" class="proj" aria-label="Project" title="Switch, add or delete projects"></select>
   <button id="shotBtn" class="btn ghost" title="Save this page as a PNG">Screenshot</button>
@@ -477,6 +477,8 @@ function defaults() {
     controller: 'none',
     // Capsule maker: one background image plus crop and logo settings per capsule size.
     maker: { bg: '', t: Object.fromEntries(MK_KEYS.map(k => [k, mkDefault(k)])) },
+    // Press kit page: details that only the press kit shows.
+    press: { platforms: 'Windows', website: '', storeUrl: '', trailerUrl: '', email: '', socials: '', aboutDev: '' },
     activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
   };
 }
@@ -579,6 +581,7 @@ function normalize(data) {
     screenshots: (data.screenshots || []).map(x => typeof x === 'string' ? { src: x } : x),
     sysreq: { min: { ...d.sysreq.min, ...data.sysreq?.min }, rec: { ...d.sysreq.rec, ...data.sysreq?.rec } },
     reviews: { ...d.reviews, ...data.reviews },
+    press: { ...d.press, ...data.press },
     maker: { ...d.maker, ...data.maker, t: Object.fromEntries(MK_KEYS.map(k => [k, { ...d.maker.t[k], ...data.maker?.t?.[k] }])) },
   };
 }
@@ -1038,12 +1041,198 @@ function makerHTML() {
     <div class="mk-grid">${MK_KEYS.map(card).join('')}</div>
   </div>`;
 }
+// ---------- press kit: a page for journalists and streamers, built from the project ----------
+// Scoped under .pk so the same rules style the tab and the index.html inside the zip.
+const PK_CSS = `
+.pk{--ink:#1d232b;--mut:#5b6672;--ln:#dde1e6;--acc:#1a6fc2;max-width:960px;margin:0 auto;background:#fff;color:var(--ink);font:15px/1.6 "Segoe UI",Arial,Helvetica,sans-serif;border-radius:6px;overflow:hidden}
+.pk *{box-sizing:border-box}
+.pk a{color:var(--acc)}
+.pk h1{margin:0;font-size:32px;line-height:1.2}
+.pk h2{margin:0 0 10px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+.pk p{margin:0 0 12px}
+.pk section{margin-top:32px}
+.pk-ban{position:relative;aspect-ratio:3840/1240;background:#0f1319 center/cover no-repeat}
+.pk-ban img{position:absolute;height:auto}
+.pk-head{display:block;width:100%;height:auto}
+.pk-body{padding:28px 32px 36px}
+.pk-tag{font-size:17px;color:var(--mut);margin:8px 0 0}
+.pk-cols{display:grid;grid-template-columns:260px 1fr;gap:32px;margin-top:28px}
+.pk-facts{background:#f4f6f8;border:1px solid var(--ln);border-radius:4px;padding:16px;align-self:start}
+.pk-facts dl{margin:0}
+.pk-facts dt{font-size:12px;color:var(--mut);margin-top:10px}
+.pk-facts dt:first-child{margin-top:0}
+.pk-facts dd{margin:0;overflow-wrap:anywhere}
+.pk-cols section:first-child{margin-top:0}
+.pk video{display:block;width:100%;background:#000;border-radius:4px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.pk-grid.art{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.pk figure{margin:0}
+.pk figure a{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:#e9ecef;border:1px solid var(--ln);border-radius:4px;overflow:hidden}
+.pk-grid.art figure a{background:#e9ecef repeating-conic-gradient(#dfe3e7 0 25%,transparent 0 50%) 0 0/16px 16px}
+.pk figure img{max-width:100%;max-height:100%;display:block}
+.pk figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+.pk-note{font-size:13px;color:var(--mut);margin-top:24px}
+@media (max-width:700px){.pk-cols{grid-template-columns:1fr}.pk-body{padding:20px 16px 28px}.pk h1{font-size:26px}}
+`;
+const PK_ART = [['logo', 'Logo'], ['header', 'Header capsule'], ['capsule', 'Library capsule'], ['main', 'Main capsule'], ['hero', 'Library hero'], ['small', 'Small capsule'], ['icon', 'Icon']];
+// Only http(s) links are shown, so a typed "javascript:" can't end up in a hosted page.
+const safeURL = u => /^https?:\/\/\S+$/i.test(String(u).trim()) ? String(u).trim() : '';
+const paras = txt => String(txt).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
+
+// Every downloadable image: src starts as the stored image and is swapped for a file path in the zip.
+function pressFiles() {
+  const s = state, n = slug(), out = [];
+  for (const [k, label] of PK_ART) {
+    if (!s.images[k]) continue;
+    const alpha = k === 'logo' ? s.meta.logo?.alpha !== false : !!s.meta[k]?.alpha;
+    out.push({ key: k, label, src: s.images[k], alpha, file: `${n}-${k}.${alpha ? 'png' : 'jpg'}` });
+  }
+  s.screenshots.forEach((x, i) => out.push({ key: 'shot', label: `Screenshot ${i + 1}`, src: x.src, alpha: false, file: `${n}-screenshot-${String(i + 1).padStart(2, '0')}.jpg` }));
+  return out;
+}
+
+function pressHTML(files, trailer) {
+  const s = state, p = s.press, by = k => files.find(x => x.key === k);
+  const link = (u, text) => { const h = safeURL(u); return h ? `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(text || h.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))}</a>` : ''; };
+  const socials = p.socials.split('\n').map(l => {
+    const m = l.match(/https?:\/\/\S+/i); if (!m) return '';
+    return link(m[0], l.slice(0, m.index).replace(/[\s:\-–]+$/, '').trim() || undefined);
+  }).filter(Boolean);
+  const email = p.email.trim();
+  const facts = [
+    ['Developer', esc(s.developer)], ['Publisher', esc(s.publisher)],
+    ['Release date', esc(s.release) + (s.earlyAccess ? ' (Early Access)' : '')],
+    ['Platforms', esc(p.platforms)], ['Price', esc(s.price.trim() || 'Free to play')], ['Genre', esc(s.tags.join(', '))],
+    ['Website', link(p.website)], ['Store page', link(p.storeUrl)],
+    ['Press contact', email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : ''], ['Social', socials.join('<br>')],
+  ].filter(([, v]) => v);
+  const fig = x => `<figure><a href="${esc(x.src)}" download="${esc(x.file)}" data-pk="${files.indexOf(x)}" title="Download ${esc(x.file)}"><img src="${esc(x.src)}" alt="${esc(x.label)}" loading="lazy"></a><figcaption>${esc(x.label)}</figcaption></figure>`;
+  const hero = by('hero'), logo = by('logo'), header = by('header');
+  const shots = files.filter(x => x.key === 'shot'), art = files.filter(x => x.key !== 'shot');
+  const trailerLink = link(p.trailerUrl, 'Watch the trailer');
+  return `<article class="pk">
+    ${hero ? `<div class="pk-ban" style="background-image:url('${esc(hero.src)}')">${logo ? `<img src="${esc(logo.src)}" alt="${esc(s.name)}" style="left:${s.logo.x}%;top:${s.logo.y}%;width:${s.logo.w}%">` : ''}</div>`
+      : header ? `<img class="pk-head" src="${esc(header.src)}" alt="${esc(s.name)}">` : ''}
+    <div class="pk-body">
+      <h1>${esc(s.name)}</h1>
+      ${s.shortDesc.trim() ? `<p class="pk-tag">${esc(s.shortDesc)}</p>` : ''}
+      <div class="pk-cols">
+        <aside class="pk-facts"><h2>Factsheet</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></aside>
+        <div>
+          <section><h2>About the game</h2>${paras(s.longDesc)}</section>
+          ${trailer || trailerLink ? `<section><h2>Trailer</h2>
+            ${trailer ? `<video controls preload="metadata" src="${esc(trailer)}"></video>` : ''}
+            <p style="margin-top:8px">${[trailerLink, trailer && !/^(blob|data):/.test(trailer) ? `<a href="${esc(trailer)}" download>Download the trailer file</a>` : ''].filter(Boolean).join(' · ')}</p></section>` : ''}
+          ${p.aboutDev.trim() ? `<section><h2>About ${esc(s.developer)}</h2>${paras(p.aboutDev)}</section>` : ''}
+        </div>
+      </div>
+      ${shots.length ? `<section><h2>Screenshots</h2><div class="pk-grid">${shots.map(fig).join('')}</div></section>` : ''}
+      ${art.length ? `<section><h2>Logo and artwork</h2><div class="pk-grid art">${art.map(fig).join('')}</div></section>` : ''}
+      ${files.length ? '<p class="pk-note">Click an image to download it at full size.</p>' : ''}
+    </div>
+  </article>`;
+}
+
+function pressViewHTML() {
+  return `<div class="caps"><style>${PK_CSS}</style>
+    <h2>Press kit</h2>
+    <p class="sub">A page for journalists and streamers, built from your project. Add contact details and links in Edit &gt; Press kit.
+      "Download press kit" saves a zip with this page as index.html, every image and the trailer. Upload the folder to GitHub Pages, itch.io or Netlify, or send the zip.</p>
+    <div class="mk-btns" style="margin:0 0 20px"><button class="btn" data-act="pk-zip">Download press kit (.zip)</button></div>
+    ${pressHTML(pressFiles(), trailerSrc())}
+  </div>`;
+}
+
+// Stored images are WebP; journalists get PNG (if transparent) or JPG.
+function imgBlob(src, alpha) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d');
+      if (!alpha) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(im, 0, 0);
+      c.toBlob(b => b ? res(b) : rej(new Error('Could not convert an image')), alpha ? 'image/png' : 'image/jpeg', 0.92);
+    };
+    im.onerror = () => rej(new Error('Could not read an image'));
+    im.src = src;
+  });
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function pressDownload(i) {
+  const x = pressFiles()[i]; if (!x) return;
+  try { saveBlob(await imgBlob(x.src, x.alpha), x.file); } catch (err) { alert(err.message); }
+}
+
+// Minimal ZIP writer (files stored, not compressed: images and video are already compressed).
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = ~0; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
+async function makeZip(files) { // [{ name, blob }]
+  const enc = new TextEncoder(), now = new Date(), parts = [], central = [];
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let off = 0;
+  for (const f of files) {
+    const data = new Uint8Array(await f.blob.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); // local file header
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); // 0x0800: UTF-8 names
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(h, name, data);
+    const c = new DataView(new ArrayBuffer(46)); // central directory entry
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c, name);
+    off += 30 + name.length + data.length;
+  }
+  const size = central.reduce((n, x) => n + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e], { type: 'application/zip' });
+}
+
+async function pressZip() {
+  const dir = `${slug()}-press-kit/`, files = pressFiles(), out = [];
+  for (const x of files) { out.push({ name: `${dir}images/${x.file}`, blob: await imgBlob(x.src, x.alpha) }); x.src = `images/${x.file}`; }
+  let trailer = '';
+  if (state.trailer) {
+    const b = state.trailer instanceof Blob ? state.trailer : await (await fetch(state.trailer)).blob();
+    trailer = `${slug()}-trailer.${/webm/i.test(b.type) ? 'webm' : 'mp4'}`;
+    out.push({ name: dir + trailer, blob: b });
+  }
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(state.name)} press kit</title>
+<style>body{margin:0;padding:24px 12px;background:#eef0f3}${PK_CSS}</style>
+</head>
+<body>
+${pressHTML(files, trailer)}
+</body>
+</html>
+`;
+  out.unshift({ name: dir + 'index.html', blob: new Blob([html], { type: 'text/html' }) });
+  return makeZip(out);
+}
+async function pressZipAction(t) {
+  const label = t.textContent; t.disabled = true; t.textContent = 'Building zip…';
+  try { saveBlob(await pressZip(), `${slug()}-press-kit.zip`); }
+  catch (err) { alert('Press kit failed: ' + (err?.message || err)); }
+  finally { t.disabled = false; t.textContent = label; }
+}
 
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   // Re-rendering replaces the trailer <video>; carry its position over so a click elsewhere doesn't restart it.
   const v = $('#app video'), keep = v && { src: v.getAttribute('src'), t: v.currentTime, paused: v.paused };
-  $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : view === 'maker' ? makerHTML() : libraryHTML();
+  $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : view === 'maker' ? makerHTML() : view === 'press' ? pressViewHTML() : libraryHTML();
   if (view === 'maker') drawMakers();
   const nv = $('#app video');
   if (keep && nv && nv.getAttribute('src') === keep.src) { nv.currentTime = keep.t; if (keep.paused) nv.pause(); }
@@ -1085,6 +1274,7 @@ function editorHTML() {
       <div class="pv" style="${bg(s.images[k])}"></div>
       <label class="btn ghost">Choose…<input type="file" accept="image/*" data-img="${k}" hidden></label>
       ${s.images[k] ? `<button class="rm" data-act="clearimg" data-k="${k}">Remove</button>` : ''}</div>${s.images[k] ? ckHTML(checkImg(k)) : ''}</div>`; };
+  const pf = (k, label, ph) => `<label class="f"><span>${label}</span><input data-press="${k}" value="${esc(s.press[k])}" placeholder="${esc(ph)}"></label>`;
   const slider = (k, label, max) => `<label class="f"><span>${label}: <b id="l${k}">${s.logo[k]}</b>%</span><input type="range" min="0" max="${max}" data-logo="${k}" value="${s.logo[k]}"></label>`;
   const types = ['REGULAR UPDATE', 'MAJOR UPDATE', 'PATCH NOTES', 'UPCOMING RELEASE', 'NEWS', 'EVENT'];
   return `<div class="ed-head"><h3>Edit page</h3><button class="ico" data-act="close" aria-label="Close editor">&#10005;</button></div>
@@ -1143,6 +1333,16 @@ function editorHTML() {
     </div>`).join('')}
     <button class="btn ghost" data-act="addach">+ Add achievement</button>
     <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="sound" ${s.sound ? 'checked' : ''}> Play a sound when an achievement unlocks</label>
+  </div>
+
+  <div class="ed-sec"><h4>Press kit <em class="hint">shown only in the Press kit tab</em></h4>
+    ${pf('platforms', 'Platforms', 'Windows, macOS, Linux')}
+    ${pf('website', 'Website', 'https://…')}${pf('storeUrl', 'Steam or store page link', 'https://…')}
+    ${pf('trailerUrl', 'Trailer link (YouTube etc.)', 'https://…')}
+    ${pf('email', 'Press contact email', 'press@yourstudio.com')}
+    <label class="f"><span>Social links <em class="hint">one per line, e.g. Discord: https://…</em></span><textarea data-press="socials" rows="3">${esc(s.press.socials)}</textarea></label>
+    <label class="f"><span>About the developer</span><textarea data-press="aboutDev" rows="4">${esc(s.press.aboutDev)}</textarea></label>
+    <p class="hint">Links need to start with https:// to show.</p>
   </div>
 
   <div class="ed-sec"><h4>System requirements</h4>
@@ -1231,6 +1431,7 @@ ed.addEventListener('input', e => {
   }
   else if (d.news) state.news.find(n => n.id === d.news)[d.f] = t.value;
   else if (d.req) state.sysreq[d.req][d.f] = t.value;
+  else if (d.press) state.press[d.press] = t.value;
   else if (d.rv) {
     state.reviews[d.rv] = d.rv === 'on' ? t.checked : Math.max(0, Math.min(d.rv === 'pct' ? 100 : 1e9, Math.round(+t.value || 0)));
     const hint = t.closest('.ed-sec').querySelector('p.hint'); if (hint) hint.innerHTML = 'Shows as: ' + reviewsSummary();
@@ -1286,6 +1487,8 @@ ed.addEventListener('click', e => {
 
 // ---------- page events ----------
 $('#app').addEventListener('click', e => {
+  const pk = e.target.closest('a[data-pk]');
+  if (pk) { e.preventDefault(); pressDownload(+pk.dataset.pk); return; }
   const t = e.target.closest('[data-act]'); if (!t) return;
   switch (t.dataset.act) {
     case 'play': play(); break;
@@ -1304,6 +1507,7 @@ $('#app').addEventListener('click', e => {
     case 'shot': shot = +t.dataset.i; render(); break;
     case 'mk-reset': state.maker.t[t.dataset.k] = mkDefault(t.dataset.k); commit(); break;
     case 'mk-use': case 'mk-useall': case 'mk-dl': case 'mk-dlall': makerAction(t); break;
+    case 'pk-zip': pressZipAction(t); break;
   }
 });
 async function makerAction(t) {

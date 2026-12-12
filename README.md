@@ -12,7 +12,7 @@ Load your own banner, logo, capsule art, screenshots, achievements and news post
 
 **Offline:** download `index.html` and open it in a browser (Chrome, Edge or Firefox). No install, server or build step.
 
-Click **Edit** (top right) and fill in your game. Switch between the **Library**, **Store**, **Capsules** and **Capsule maker** views at the top left.
+Click **Edit** (top right) and fill in your game. Switch between the **Library**, **Store**, **Capsules**, **Capsule maker** and **Press kit** views at the top left.
 
 ## Artwork sizes
 
@@ -57,6 +57,7 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 - Library home: a Recent Games shelf and an All Games grid of library capsules (600×900); click a capsule to open that game.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
 - Capsule maker: pick one big background and your logo, and it makes the hero, header, main, library and small capsules and the game icon at the exact sizes. Drag each one to frame it, size and move the logo, then download the PNGs or use them in the project. It warns when the art gets stretched and blurry, and leaves the logo off the hero as Steam requires.
+- Press kit: a page for journalists and streamers built from your project, with a factsheet, description, trailer, screenshots and artwork to download. Add your contact email, website and social links in Edit > Press kit. "Download press kit" saves a zip with the page as `index.html`, every image as PNG or JPG, and the trailer, ready to upload to GitHub Pages, itch.io or Netlify.
 - Store page: trailer and screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
 - System requirements: Minimum and Recommended columns; empty lines are hidden.
 - Reviews: set a positive % and review count to get Steam's score label (Very Positive, Mixed and so on; under 10 reviews shows no score), plus sample reviews with Recommended or Not Recommended, hours played and "Was this review helpful?" buttons. Turn reviews off to see the pre-launch "No user reviews" look.
