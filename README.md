@@ -22,6 +22,7 @@ The editor checks every image you add against these sizes and flags any that Ste
 | --- | --- | --- |
 | Library hero | 3840×1240, no text | Top of the library page |
 | Library logo | 1280 wide and/or 720 tall, transparent PNG | On top of the hero |
+| Game icon | 184×184 | Small icon in the library game list |
 | Library capsule | 600×900 | Library grid |
 | Header capsule | 920×430 | Top of the store page, wishlists, bundles |
 | Main capsule | 1232×706 | Front page feature carousel |
@@ -43,6 +44,7 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 
 ## Features
 
+- Library game list: your game among made-up filler games (rename them in Edit), with your icon, search, Favorites and Uncategorized sections that fold, and a "Running" label while you play.
 - Library page: hero banner with a movable logo, Play/Stop with a play time counter, achievement progress, activity feed and news posts.
 - Achievements: locked and unlocked icons, unlock pop-up, full list with unlock dates and a made-up global unlock percentage.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
