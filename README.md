@@ -12,7 +12,7 @@ Load your own banner, logo, capsule art, screenshots, achievements and news post
 
 **Offline:** download `index.html` and open it in a browser (Chrome, Edge or Firefox). No install, server or build step.
 
-Click **Edit** (top right) and fill in your game. Switch between the **Library**, **Store** and **Capsules** views at the top left.
+Click **Edit** (top right) and fill in your game. Switch between the **Library**, **Store**, **Capsules** and **Capsule maker** views at the top left.
 
 ## Artwork sizes
 
@@ -56,6 +56,7 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 - Screenshot: saves the current tab (Library, Store or Capsules) as a full-length PNG. The first screenshot needs an internet connection to load a small helper library.
 - Library home: a Recent Games shelf and an All Games grid of library capsules (600×900); click a capsule to open that game.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
+- Capsule maker: pick one big background and your logo, and it makes the hero, header, main, library and small capsules and the game icon at the exact sizes. Drag each one to frame it, size and move the logo, then download the PNGs or use them in the project. It warns when the art gets stretched and blurry, and leaves the logo off the hero as Steam requires.
 - Store page: trailer and screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
 - System requirements: Minimum and Recommended columns; empty lines are hidden.
 - Reviews: set a positive % and review count to get Steam's score label (Very Positive, Mixed and so on; under 10 reviews shows no score), plus sample reviews with Recommended or Not Recommended, hours played and "Was this review helpful?" buttons. Turn reviews off to see the pre-launch "No user reviews" look.

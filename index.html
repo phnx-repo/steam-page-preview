@@ -193,6 +193,18 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 .cap-sec h3{margin:0 0 2px;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#dcdedf;font-weight:500}
 .cap-sec .what{font-size:12px;color:var(--dim);margin-bottom:4px}
 .cap-sec .ck{margin-bottom:10px}
+/* capsule maker */
+.mk-src{display:grid;gap:12px;background:#1f2530;border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:24px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.mk-card{background:#161b23;border:1px solid var(--line);border-radius:4px;padding:12px;min-width:0}
+.mk-card.wide{grid-column:1/-1}
+.mk-card h3{margin:0 0 8px;font-size:14px;color:#dcdedf;font-weight:500}
+.mk-card h3 .what{color:var(--dim);font-size:12px;margin-left:6px}
+.mk-card canvas{display:block;width:auto;height:auto;max-width:100%;max-height:440px;margin:0 auto;background:#10161f;cursor:grab;touch-action:none}
+.mk-card canvas:active{cursor:grabbing}
+.mk-card .hint{margin:6px 0 0}
+.mk-ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 12px}
+.mk-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;background:#1f2329;padding:16px;border-radius:3px}
 .tile{aspect-ratio:2/3;border-radius:3px;background:#2a2f38 center/cover no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .15s;position:relative;overflow:hidden}
 .tile:hover{transform:translateY(-4px) scale(1.03)}
@@ -292,7 +304,7 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 <body>
 <header class="top">
   <div class="brand">Game Page Preview</div>
-  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button></div>
+  <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button><button data-view="maker">Capsule maker</button></div>
   <div class="spacer"></div>
   <select id="projSel" class="proj" aria-label="Project" title="Switch, add or delete projects"></select>
   <button id="shotBtn" class="btn ghost" title="Save this page as a PNG">Screenshot</button>
@@ -309,6 +321,7 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
+const slug = () => state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game'; // for download file names
 const bg = src => src ? `background-image:url('${src}')` : '';
 const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
@@ -462,6 +475,8 @@ function defaults() {
     },
     sound: true,
     controller: 'none',
+    // Capsule maker: one background image plus crop and logo settings per capsule size.
+    maker: { bg: '', t: Object.fromEntries(MK_KEYS.map(k => [k, mkDefault(k)])) },
     activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
   };
 }
@@ -564,6 +579,7 @@ function normalize(data) {
     screenshots: (data.screenshots || []).map(x => typeof x === 'string' ? { src: x } : x),
     sysreq: { min: { ...d.sysreq.min, ...data.sysreq?.min }, rec: { ...d.sysreq.rec, ...data.sysreq?.rec } },
     reviews: { ...d.reviews, ...data.reviews },
+    maker: { ...d.maker, ...data.maker, t: Object.fromEntries(MK_KEYS.map(k => [k, { ...d.maker.t[k], ...data.maker?.t?.[k] }])) },
   };
 }
 
@@ -923,11 +939,112 @@ function capsulesHTML() {
   </div>`;
 }
 
+// ---------- capsule maker: one background plus the library logo, drawn at every Steam size ----------
+const MK_KEYS = ['hero', 'header', 'main', 'capsule', 'small', 'icon'];
+const MK_NOTE = {
+  hero: 'Steam rule: no logo or text here. Steam draws your library logo on top of it.',
+  header: 'Steam rule: the logo or game name must be readable.',
+  main: 'Steam rule: the logo or game name must be readable.',
+  capsule: 'Steam rule: the logo or game name must be readable.',
+  small: 'Shown very small, so make the logo fill most of it.',
+  icon: 'Usually a simple symbol or character, not the full logo.',
+};
+const mkDefault = k => ({ zoom: 100, x: 50, y: 50, logo: !['hero', 'icon'].includes(k), lw: { small: 90, capsule: 80 }[k] ?? 60, lx: 50, ly: k === 'capsule' ? 75 : 50 });
+const mkLogoOn = k => k !== 'hero' && state.maker.t[k].logo;
+const mkCanvas = k => document.querySelector(`canvas[data-mkcv="${k}"]`);
+
+// Decoded images, so redrawing while a slider moves doesn't decode the data URL again.
+const mkImgs = new Map();
+function mkImg(src) {
+  if (!src) return null;
+  let im = mkImgs.get(src);
+  if (!im) {
+    if (mkImgs.size > 8) mkImgs.clear();
+    im = new Image();
+    im.onload = () => { if (view === 'maker') drawMakers(); };
+    im.src = src; mkImgs.set(src, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+// Cover the canvas with the background, then zoom. x and y (0-100) are the share of the
+// overflow hidden on the left and top, so 50/50 is centered.
+function mkBgBox(k) {
+  const im = mkImg(state.maker.bg); if (!im) return null;
+  const sp = SPECS[k], o = state.maker.t[k];
+  const s = Math.max(sp.w / im.naturalWidth, sp.h / im.naturalHeight) * o.zoom / 100;
+  const w = im.naturalWidth * s, h = im.naturalHeight * s;
+  return { im, s, w, h, x: (sp.w - w) * o.x / 100, y: (sp.h - h) * o.y / 100 };
+}
+function mkCheck(k, b) {
+  if (!b) return { ok: false, msg: 'Choose a background first' };
+  if (b.s > 1.05) return { ok: false, msg: `The background is stretched ${b.s.toFixed(1)}× here, so it will look blurry. Use bigger art or zoom out` };
+  return { ok: true, msg: `Sharp, ${SPECS[k].w}×${SPECS[k].h}` };
+}
+function drawMaker(k) {
+  const cv = mkCanvas(k); if (!cv) return;
+  const sp = SPECS[k], o = state.maker.t[k], g = cv.getContext('2d'), b = mkBgBox(k);
+  g.fillStyle = '#10161f'; g.fillRect(0, 0, sp.w, sp.h);
+  if (b) g.drawImage(b.im, b.x, b.y, b.w, b.h);
+  const lg = mkLogoOn(k) && mkImg(state.images.logo);
+  if (lg) {
+    // Logo size is a share of the capsule; the logo keeps its shape and fits inside that box.
+    const s = Math.min(sp.w * o.lw / 100 / lg.naturalWidth, sp.h * o.lw / 100 / lg.naturalHeight);
+    const w = lg.naturalWidth * s, h = lg.naturalHeight * s;
+    g.drawImage(lg, sp.w * o.lx / 100 - w / 2, sp.h * o.ly / 100 - h / 2, w, h);
+  }
+  const q = document.querySelector(`[data-mkq="${k}"]`);
+  if (q) q.innerHTML = ckHTML(mkCheck(k, b));
+}
+const drawMakers = () => MK_KEYS.forEach(drawMaker);
+function mkUse(k) {
+  state.images[k] = mkCanvas(k).toDataURL('image/webp', 0.92);
+  state.meta[k] = { w: SPECS[k].w, h: SPECS[k].h, alpha: false };
+}
+const mkDownload = k => new Promise(res => mkCanvas(k).toBlob(b => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = `${slug()}-${k}-${SPECS[k].w}x${SPECS[k].h}.png`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); res();
+}, 'image/png'));
+
+function makerHTML() {
+  const m = state.maker;
+  const sl = (k, f, label, min, max) => `<label class="f"><span>${label}</span><input type="range" min="${min}" max="${max}" value="${m.t[k][f]}" data-mk="${k}" data-f="${f}"></label>`;
+  const card = k => { const sp = SPECS[k]; return `<section class="mk-card ${k === 'hero' ? 'wide' : ''}">
+    <h3>${sp.label}<span class="what">${sp.w}×${sp.h}</span></h3>
+    <canvas data-mkcv="${k}" width="${sp.w}" height="${sp.h}" title="Drag to move the background" aria-label="${sp.label} preview"></canvas>
+    <div data-mkq="${k}"></div>
+    <p class="hint">${MK_NOTE[k]}</p>
+    <div class="mk-ctl">
+      ${sl(k, 'zoom', 'Zoom', 100, 400)}${sl(k, 'x', 'Background left / right', 0, 100)}${sl(k, 'y', 'Background up / down', 0, 100)}
+      ${k === 'hero' ? '' : `<label class="chk"><input type="checkbox" data-mk="${k}" data-f="logo" ${m.t[k].logo ? 'checked' : ''}> Show logo</label>
+      ${sl(k, 'lw', 'Logo size', 10, 100)}${sl(k, 'lx', 'Logo left / right', 0, 100)}${sl(k, 'ly', 'Logo up / down', 0, 100)}`}
+    </div>
+    <div class="mk-btns"><button class="btn" data-act="mk-use" data-k="${k}">Use in project</button>
+      <button class="btn ghost" data-act="mk-dl" data-k="${k}">Download PNG</button>
+      <button class="rm" data-act="mk-reset" data-k="${k}">Reset</button></div>
+  </section>`; };
+  return `<div class="caps">
+    <h2>Capsule maker</h2>
+    <p class="sub">Pick one big background and every Steam capsule is cut from it, with your library logo on top. Drag a picture to move the background. "Use in project" puts it in the Library, Store and Capsules views.</p>
+    <div class="mk-src">
+      <div class="imgf"><div class="pv" style="${bg(m.bg)}"></div>
+        <label class="btn ghost">${m.bg ? 'Change' : 'Choose'} background…<input type="file" accept="image/*" data-mkbg hidden></label>
+        <span class="hint">Key art without text. 3840×1240 or bigger stays sharp at every size.</span></div>
+      <div class="imgf"><div class="pv" style="${bg(state.images.logo)}"></div>
+        <label class="btn ghost">${state.images.logo ? 'Change' : 'Choose'} logo…<input type="file" accept="image/*" data-mklogo hidden></label>
+        <span class="hint">Your library logo (the same one as in Edit), transparent PNG.</span></div>
+      <div class="mk-btns"><button class="btn" data-act="mk-useall">Use all in project</button><button class="btn ghost" data-act="mk-dlall">Download all</button></div>
+    </div>
+    <div class="mk-grid">${MK_KEYS.map(card).join('')}</div>
+  </div>`;
+}
+
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   // Re-rendering replaces the trailer <video>; carry its position over so a click elsewhere doesn't restart it.
   const v = $('#app video'), keep = v && { src: v.getAttribute('src'), t: v.currentTime, paused: v.paused };
-  $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : libraryHTML();
+  $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : view === 'maker' ? makerHTML() : libraryHTML();
+  if (view === 'maker') drawMakers();
   const nv = $('#app video');
   if (keep && nv && nv.getAttribute('src') === keep.src) { nv.currentTime = keep.t; if (keep.paused) nv.pause(); }
 }
@@ -1185,12 +1302,63 @@ $('#app').addEventListener('click', e => {
     case 'wish': state.wishlisted = !state.wishlisted; commit(); break;
     case 'cart': state.inCart = !state.inCart; commit(); break;
     case 'shot': shot = +t.dataset.i; render(); break;
+    case 'mk-reset': state.maker.t[t.dataset.k] = mkDefault(t.dataset.k); commit(); break;
+    case 'mk-use': case 'mk-useall': case 'mk-dl': case 'mk-dlall': makerAction(t); break;
   }
 });
+async function makerAction(t) {
+  if (!state.maker.bg) { alert('Choose a background first.'); return; }
+  const act = t.dataset.act, keys = act.endsWith('all') ? MK_KEYS : [t.dataset.k];
+  if (act.startsWith('mk-dl')) {
+    // Browsers may ask once whether this page may download several files.
+    for (const k of keys) { await mkDownload(k); await new Promise(r => setTimeout(r, 300)); }
+    return;
+  }
+  keys.forEach(mkUse); commit();
+  const b = document.querySelector(`[data-act="${act}"]${act === 'mk-use' ? `[data-k="${t.dataset.k}"]` : ''}`);
+  if (b) b.textContent = 'Added ✓';
+}
 $('#app').addEventListener('input', e => {
-  if (!e.target.matches('.side-q')) return;
-  sideQ = e.target.value; $('#sideList').innerHTML = sideListHTML();
+  const t = e.target;
+  if (t.dataset.mk) {
+    state.maker.t[t.dataset.mk][t.dataset.f] = t.type === 'checkbox' ? t.checked : +t.value;
+    drawMaker(t.dataset.mk); save(); return; // redraw just this canvas, so the slider keeps focus
+  }
+  if (!t.matches('.side-q')) return;
+  sideQ = t.value; $('#sideList').innerHTML = sideListHTML();
 });
+$('#app').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.type !== 'file' || !t.files.length) return;
+  try {
+    const r = await readImg(t.files[0]);
+    if ('mkbg' in t.dataset) state.maker.bg = r.src;
+    else if ('mklogo' in t.dataset) { state.images.logo = r.src; state.meta.logo = { w: r.w, h: r.h, alpha: r.alpha }; }
+  } catch (err) { alert(err.message); }
+  commit();
+});
+// Drag a capsule preview to move its background.
+let mkDrag = null;
+$('#app').addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas[data-mkcv]'); if (!cv) return;
+  mkDrag = { cv, k: cv.dataset.mkcv, px: e.clientX, py: e.clientY };
+  cv.setPointerCapture(e.pointerId);
+});
+$('#app').addEventListener('pointermove', e => {
+  if (!mkDrag) return;
+  const { cv, k } = mkDrag, b = mkBgBox(k); if (!b) return;
+  const sp = SPECS[k], o = state.maker.t[k], ratio = sp.w / cv.clientWidth;
+  const dx = (e.clientX - mkDrag.px) * ratio, dy = (e.clientY - mkDrag.py) * ratio;
+  mkDrag.px = e.clientX; mkDrag.py = e.clientY;
+  // Dragging right shows more of the left side, so x goes down.
+  if (b.w > sp.w) o.x = Math.min(100, Math.max(0, o.x - dx / (b.w - sp.w) * 100));
+  if (b.h > sp.h) o.y = Math.min(100, Math.max(0, o.y - dy / (b.h - sp.h) * 100));
+  cv.closest('.mk-card').querySelectorAll('input[data-f="x"], input[data-f="y"]').forEach(i => { i.value = o[i.dataset.f]; });
+  drawMaker(k);
+});
+const mkDragEnd = () => { if (mkDrag) { mkDrag = null; save(); } };
+$('#app').addEventListener('pointerup', mkDragEnd);
+$('#app').addEventListener('pointercancel', mkDragEnd);
 $('#app').addEventListener('keydown', e => {
   if (!e.target.matches('.say') || e.key !== 'Enter' || !e.target.value.trim()) return;
   state.activity.push({ id: uid(), text: e.target.value.trim(), date: new Date().toISOString() });
@@ -1211,7 +1379,7 @@ $('#exportBtn').addEventListener('click', async () => {
   // A Blob trailer can't go into JSON, so it is exported as a data URL; Import accepts both.
   const out = state.trailer instanceof Blob ? { ...state, trailer: await blobToDataURL(state.trailer) } : state;
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
-  a.download = (state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game') + '-page.json';
+  a.download = slug() + '-page.json';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 $('#importIn').addEventListener('change', async e => {
@@ -1262,7 +1430,7 @@ $('#shotBtn').addEventListener('click', async () => {
     const node = $('#app');
     const url = await h2i.toPng(node, { backgroundColor: getComputedStyle(document.body).backgroundColor, pixelRatio: Math.min(2, devicePixelRatio || 1), skipFonts: true, width: node.scrollWidth, height: node.scrollHeight });
     const a = document.createElement('a');
-    a.href = url; a.download = `${(state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game')}-${view}.png`; a.click();
+    a.href = url; a.download = `${slug()}-${view}.png`; a.click();
   } catch (err) { alert('Screenshot failed: ' + (err?.message || err)); }
   finally { b.disabled = false; b.textContent = 'Screenshot'; }
 });
