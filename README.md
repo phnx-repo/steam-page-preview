@@ -39,8 +39,10 @@ Images are scaled down if larger and stored as WebP. The size check always uses 
 
 Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 
+- **Projects** (the menu at the top right) hold one game each. Use it to switch games, start a new one, duplicate the current one, or delete it.
+
 - **Export** saves the whole project, images and trailer included, as one `.json` file. A long trailer makes this file large.
-- **Import** loads an exported file, for a backup or another PC.
+- **Import** loads an exported file as a new project, for a backup or another PC. It never overwrites an existing project.
 - Clearing your browser's site data deletes the project, so export first.
 
 ## Features
@@ -50,6 +52,8 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 - Achievements: locked and unlocked icons, unlock pop-up with a chime (can be turned off), full list with unlock dates and a made-up global unlock percentage.
   - Hidden achievements show as "Hidden achievement" with a ? icon until unlocked, and are listed last.
   - Progress achievements show a bar such as 7,400 / 20,000. "+ Progress" in the list simulates playing, shows a progress pop-up, and unlocks the achievement at the goal.
+- Controller support: set Not supported, Partial or Full. It shows as a panel on the library page and as a feature on the store page.
+- Screenshot: saves the current tab (Library, Store or Capsules) as a full-length PNG. The first screenshot needs an internet connection to load a small helper library.
 - Library home: a Recent Games shelf and an All Games grid of library capsules (600×900); click a capsule to open that game.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
 - Store page: trailer and screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.

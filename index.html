@@ -18,6 +18,13 @@ input,textarea,select{font:inherit}
 .tabs{display:flex;gap:4px}
 .tabs button{padding:6px 14px;border-radius:3px;color:var(--dim);font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:13px}
 .tabs button.on{color:#fff;background:#2a475e}
+.proj{background:#2a3442;color:#dfe3e6;border:1px solid #3d4655;border-radius:2px;padding:6px 8px;font:inherit;font-size:13px;max-width:200px}
+.ctl{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.ctl b{display:block;color:#fff;font-size:13px}
+.ctl span{font-size:12px;color:var(--dim)}
+.pad{width:44px;flex:none;color:#fff}
+.pad.full{color:#67c1f5}
+.pad.partial{color:#c6d4df}
 .spacer{flex:1}
 .btn{padding:6px 14px;border-radius:3px;background:#2a475e;color:#fff;font-size:13px;cursor:pointer;display:inline-block}
 .btn:hover{background:#3b6a8c}
@@ -287,6 +294,8 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
   <div class="brand">Game Page Preview</div>
   <div class="tabs"><button data-view="library">Library</button><button data-view="store">Store</button><button data-view="capsules">Capsules</button></div>
   <div class="spacer"></div>
+  <select id="projSel" class="proj" aria-label="Project" title="Switch, add or delete projects"></select>
+  <button id="shotBtn" class="btn ghost" title="Save this page as a PNG">Screenshot</button>
   <button id="editBtn" class="btn">Edit</button>
   <button id="exportBtn" class="btn ghost">Export</button>
   <label class="btn ghost">Import<input type="file" id="importIn" accept=".json,application/json" hidden></label>
@@ -314,22 +323,88 @@ function db() {
     r.onerror = () => rej(r.error);
   });
 }
-async function load() {
+// Where IndexedDB is unavailable (sandboxed frames), keep data in memory for this visit.
+const memKV = new Map();
+async function kvGet(k) {
   try {
     const d = await db();
     return await new Promise(res => {
-      const q = d.transaction('kv').objectStore('kv').get('project');
+      const q = d.transaction('kv').objectStore('kv').get(k);
       q.onsuccess = () => res(q.result); q.onerror = () => res(null);
     });
-  } catch { return null; }
+  } catch { return memKV.get(k) ?? null; }
 }
+// entries: [[key, value]]; value undefined deletes the key. Written in one transaction.
+async function kvPut(entries) {
+  let d;
+  try { d = await db(); } catch { for (const [k, v] of entries) v === undefined ? memKV.delete(k) : memKV.set(k, v); return; }
+  await new Promise((res, rej) => {
+    const tx = d.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
+    for (const [k, v] of entries) v === undefined ? st.delete(k) : st.put(v, k);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+
+// ---------- projects: 'index' = { current, list: [{ id, name }] }, each project under 'p:<id>' ----------
+let proj = { current: null, list: [] };
 let saveTimer;
+async function writeNow() {
+  clearTimeout(saveTimer);
+  const e = proj.list.find(p => p.id === proj.current);
+  if (e && e.name !== state.name) { e.name = state.name; renderProjects(); }
+  await kvPut([[`p:${proj.current}`, state], ['index', proj]]);
+}
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put(state, 'project'); }
-    catch (e) { console.error('Save failed', e); }
-  }, 300);
+  saveTimer = setTimeout(() => writeNow().catch(e => console.error('Save failed', e)), 300);
+}
+async function loadProjects() {
+  proj = await kvGet('index');
+  if (!proj?.list?.length) {
+    // First run, or a save from before projects existed (stored under 'project').
+    const legacy = await kvGet('project'), id = uid();
+    state = legacy ? normalize(legacy) : defaults();
+    proj = { current: id, list: [{ id, name: state.name }] };
+    await kvPut([[`p:${id}`, state], ['index', proj], ['project', undefined]]);
+    return;
+  }
+  if (!proj.list.some(p => p.id === proj.current)) proj.current = proj.list[0].id;
+  const d = await kvGet(`p:${proj.current}`);
+  state = d ? normalize(d) : defaults();
+}
+function afterSwitch() {
+  pick = null; home = false; shot = 0; sideQ = ''; modalOpen = false;
+  renderModal(); render(); renderProjects();
+  if (ed.classList.contains('open')) renderEditor();
+}
+async function openProject(id, { flush = true } = {}) {
+  stopRun();
+  if (flush) await writeNow(); else clearTimeout(saveTimer);
+  const d = await kvGet(`p:${id}`);
+  state = d ? normalize(d) : defaults();
+  proj.current = id;
+  await kvPut([['index', proj]]);
+  afterSwitch();
+}
+async function addProject(st) {
+  stopRun(); await writeNow();
+  const id = uid();
+  state = st; proj.list.push({ id, name: st.name }); proj.current = id;
+  await kvPut([[`p:${id}`, st], ['index', proj]]);
+  afterSwitch();
+}
+async function deleteProject() {
+  if (proj.list.length < 2) { alert('This is your only project. Make another one first, or use "Reset to sample" in Edit.'); return; }
+  if (!confirm(`Delete "${state.name}"? Its images, achievements and everything else are removed from this browser. This cannot be undone. Export it first if you want a backup.`)) return;
+  const gone = proj.current;
+  proj.list = proj.list.filter(p => p.id !== gone);
+  await kvPut([[`p:${gone}`, undefined]]);
+  await openProject(proj.list[0].id, { flush: false });
+}
+function renderProjects() {
+  const sel = $('#projSel'); if (!sel) return;
+  sel.innerHTML = proj.list.map(p => `<option value="${p.id}" ${p.id === proj.current ? 'selected' : ''}>${esc(p.name || 'Untitled')}</option>`).join('')
+    + '<option disabled>──────────</option><option value="__new">+ New project</option><option value="__dup">Duplicate this project</option><option value="__del">Delete this project…</option>';
 }
 
 // ---------- sample project ----------
@@ -386,6 +461,7 @@ function defaults() {
       ],
     },
     sound: true,
+    controller: 'none',
     activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
   };
 }
@@ -538,7 +614,7 @@ const ckHTML = c => c.msg ? `<div class="ck ${c.ok ? 'ok' : 'bad'}">${c.ok ? '&#
 function play() {
   if (run.mode === 'idle') {
     run.mode = 'launching'; render();
-    setTimeout(() => {
+    run.launch = setTimeout(() => {
       run.mode = 'running'; render();
       run.timer = setInterval(() => {
         state.playtimeSec++;
@@ -550,6 +626,21 @@ function play() {
     clearInterval(run.timer); run.mode = 'idle'; commit();
   }
 }
+// Used when switching projects, so a running game doesn't keep counting into another project.
+// Controller support levels, worded the way the library panel and store features show them.
+const CONTROLLER = {
+  none:    { label: 'Not supported', title: 'Controllers Not Supported', text: "This game wasn't designed to support controllers", feat: '' },
+  partial: { label: 'Partial',       title: 'Partial Controller Support', text: 'Some parts of this game need a keyboard and mouse', feat: 'Partial Controller Support' },
+  full:    { label: 'Full',          title: 'Full Controller Support', text: 'This game can be played entirely with a controller', feat: 'Full Controller Support' },
+};
+const padIcon = level => `<svg class="pad ${level}" viewBox="0 0 48 32" aria-hidden="true"><path d="M12 4h24c6 0 10 6 11 14s-1 13-6 13c-4 0-6-5-9-7H16c-3 2-5 7-9 7-5 0-7-5-6-13S6 4 12 4z" fill="currentColor"/>
+  <path d="M10 14h8M14 10v8" stroke="#1b2838" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="12" r="2.4" fill="#1b2838"/><circle cx="37" cy="17" r="2.4" fill="#1b2838"/>
+  ${level === 'none' ? '<path d="M4 29L44 3" stroke="#c63c3c" stroke-width="3.5" stroke-linecap="round"/>' : ''}</svg>`;
+function controllerHTML() {
+  const c = CONTROLLER[state.controller] || CONTROLLER.none;
+  return `<h4>Controller</h4><div class="card ctl">${padIcon(state.controller)}<div><b>${c.title}</b><span>${c.text}</span></div></div>`;
+}
+function stopRun() { clearTimeout(run.launch); clearInterval(run.timer); run.mode = 'idle'; }
 
 // ---------- library game list ----------
 let pick = null, sideQ = '', home = false; // pick: null = your game, else a placeholder game's name; home: show the library home grid
@@ -659,6 +750,7 @@ function gamePageHTML() {
         ${feedHTML}
       </section>
       <aside>
+        ${controllerHTML()}
         <h4>Achievements</h4>
         <div class="card">
           <div>You've unlocked ${un.length}/${A.length} <span class="hint">(${pct}%)</span></div>
@@ -788,7 +880,7 @@ function storeHTML() {
         ${reviewsHTML()}
       </div>
       <aside>
-        <div class="feat">${s.features.map(f => `<div>${esc(f)}${f.toLowerCase() === 'achievements' ? ` (${A.length})` : ''}</div>`).join('')}</div>
+        <div class="feat">${[...s.features, CONTROLLER[s.controller]?.feat].filter(Boolean).map(f => `<div>${esc(f)}${f.toLowerCase() === 'achievements' ? ` (${A.length})` : ''}</div>`).join('')}</div>
         ${A.length ? `<div class="achblock">Includes ${A.length} achievement${A.length === 1 ? '' : 's'}
           <div class="icons">${A.slice(0, 4).map(a => achImg({ ...a, unlocked: true }, 'achs')).join('')}</div>
           <a class="more" data-act="achs">View all ${A.length}</a></div>` : ''}
@@ -886,6 +978,8 @@ function editorHTML() {
     ${f('release', 'Release date (any text)', 'e.g. Q3 2027')}
     ${chk('comingSoon', 'Coming soon (store shows wishlist box instead of buy box)')}
     ${chk('earlyAccess', 'Early Access')}
+    <label class="f"><span>Controller support <em class="hint">(library panel and store features)</em></span><select data-k="controller">
+      ${Object.entries(CONTROLLER).map(([k, c]) => `<option value="${k}" ${s.controller === k ? 'selected' : ''}>${c.label}</option>`).join('')}</select></label>
     ${f('price', 'Price (shown as typed, blank = free)', '$19.99')}
     ${list('tags', 'Tags')}${list('features', 'Features')}
     ${ta('shortDesc', 'Short description', 3)}${ta('longDesc', 'About this game', 7)}
@@ -1125,8 +1219,7 @@ $('#importIn').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await file.text());
     if (typeof data !== 'object' || !Array.isArray(data.achievements)) throw new Error('This file is not a Game Page Preview export.');
-    state = normalize(data);
-    commit(); if (ed.classList.contains('open')) renderEditor();
+    await addProject(normalize(data)); // imports become a new project, so nothing is overwritten
   } catch (err) { alert('Import failed: ' + err.message); }
 });
 document.addEventListener('keydown', e => {
@@ -1134,10 +1227,49 @@ document.addEventListener('keydown', e => {
   if (modalOpen) { modalOpen = false; renderModal(); } else openEditor(false);
 });
 
+$('#projSel').addEventListener('change', async e => {
+  const v = e.target.value;
+  renderProjects(); // snap the select back to the current project; actions below re-render it
+  if (v === '__new') await addProject({ ...defaults(), name: 'New Game' });
+  else if (v === '__dup') await addProject({ ...normalize(structuredClone(state)), name: `${state.name} (copy)` });
+  else if (v === '__del') await deleteProject();
+  else if (v !== proj.current) await openProject(v);
+});
+
+// ---------- screenshot ----------
+// html-to-image draws the page through SVG, so filters and gradients come out right.
+// Loaded only when first used, so the rest of the tool still works offline.
+let h2iP;
+// Some networks block one CDN, so try the next one if a load fails.
+const H2I_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.js',
+  'https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js',
+];
+const loadScript = src => new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(); };
+  document.head.append(s);
+});
+const loadH2I = () => h2iP ??= (async () => {
+  for (const u of H2I_URLS) { try { await loadScript(u); if (window.htmlToImage) return window.htmlToImage; } catch {} }
+  h2iP = null;
+  throw new Error('Could not load the screenshot helper. Screenshots need an internet connection.');
+})();
+$('#shotBtn').addEventListener('click', async () => {
+  const b = $('#shotBtn'); b.disabled = true; b.textContent = 'Saving…';
+  try {
+    const h2i = await loadH2I();
+    const node = $('#app');
+    const url = await h2i.toPng(node, { backgroundColor: getComputedStyle(document.body).backgroundColor, pixelRatio: Math.min(2, devicePixelRatio || 1), skipFonts: true, width: node.scrollWidth, height: node.scrollHeight });
+    const a = document.createElement('a');
+    a.href = url; a.download = `${(state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game')}-${view}.png`; a.click();
+  } catch (err) { alert('Screenshot failed: ' + (err?.message || err)); }
+  finally { b.disabled = false; b.textContent = 'Screenshot'; }
+});
+
 (async () => {
-  const saved = await load();
-  state = saved ? normalize(saved) : defaults();
-  render();
+  await loadProjects();
+  render(); renderProjects();
 })();
 </script>
 </body>
