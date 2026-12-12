@@ -47,7 +47,10 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 
 - Library game list: your game among made-up filler games (rename them in Edit), with your icon, search, Favorites and Uncategorized sections that fold, and a "Running" label while you play.
 - Library page: hero banner with a movable logo, Play/Stop with a play time counter, achievement progress, activity feed and news posts.
-- Achievements: locked and unlocked icons, unlock pop-up, full list with unlock dates and a made-up global unlock percentage.
+- Achievements: locked and unlocked icons, unlock pop-up with a chime (can be turned off), full list with unlock dates and a made-up global unlock percentage.
+  - Hidden achievements show as "Hidden achievement" with a ? icon until unlocked, and are listed last.
+  - Progress achievements show a bar such as 7,400 / 20,000. "+ Progress" in the list simulates playing, shows a progress pop-up, and unlocks the achievement at the goal.
+- Library home: a Recent Games shelf and an All Games grid of library capsules (600×900); click a capsule to open that game.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
 - Store page: trailer and screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
 - System requirements: Minimum and Recommended columns; empty lines are hidden.

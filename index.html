@@ -29,6 +29,21 @@ input,textarea,select{font:inherit}
 /* library game list */
 .libwrap{display:grid;grid-template-columns:260px minmax(0,1fr)}
 .side{background:#1e2229;border-right:1px solid #0e1014;position:sticky;top:49px;align-self:start;max-height:900px;overflow-y:auto;padding:8px 0 16px}
+.side-home{display:block;width:calc(100% - 16px);margin:0 8px 8px;padding:7px 10px;text-align:left;background:#2b313b;border-radius:3px;color:#dcdedf;font-size:13px;letter-spacing:.5px}
+.side-home:hover,.side-home.sel{background:#3e4b5e;color:#fff}
+.home{padding:20px 24px 40px}
+.shelf-h{font-size:14px;letter-spacing:1px;text-transform:uppercase;color:#dcdedf;margin:8px 0 12px;display:flex;gap:6px;align-items:baseline}
+.shelf-h span{color:#8b929a}
+.shelf-h em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-size:12px;color:#8b929a}
+.shelf{display:flex;gap:14px;overflow-x:auto;padding:4px 4px 16px;margin-bottom:14px;scrollbar-color:#3d4655 transparent}
+.shelf .hcap{flex:none;width:170px}
+.shelf .hcap.mine{width:220px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;padding:4px}
+.hcap{position:relative;aspect-ratio:2/3;border-radius:3px;background:#0f1722 center/cover no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s;display:grid;place-items:center;padding:8px;overflow:hidden}
+.hcap span{color:#fff;font-weight:700;font-size:15px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.hcap:hover,.hcap:focus-visible{transform:scale(1.04);box-shadow:0 8px 22px rgba(0,0,0,.7)}
+.hplay{position:absolute;left:8px;bottom:8px;width:34px;height:34px;border-radius:50%;background:linear-gradient(90deg,var(--g1),var(--g2));color:#fff;font-style:normal;display:grid;place-items:center;font-size:13px;opacity:0;transition:opacity .15s}
+.hcap:hover .hplay,.hcap:focus-visible .hplay{opacity:1}
 .side-q{width:calc(100% - 16px);margin:0 8px 6px;padding:6px 8px;background:#2b313b;border:1px solid transparent;border-radius:3px;color:#fff}
 .side-q:focus{outline:none;border-color:#4b6b88}
 .sh{display:block;width:100%;text-align:left;padding:10px 10px 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8b929a;font-weight:600}
@@ -246,6 +261,14 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 .toast .t1{color:#fff;font-weight:600}
 .toast .t2{color:var(--dim);font-size:13px}
 .toast.out{animation:tout .35s ease-in forwards}
+.pbar{height:6px;background:#0f1218;border-radius:3px;overflow:hidden;margin:4px 0 2px;width:100%}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,#5c9ad6,#3779c9)}
+.toast .pbar{width:200px}
+.prog{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--dim)}
+.prog .pbar{flex:1;max-width:260px;margin:0}
+.hsec{padding:10px 18px;border-top:1px solid #2a3442;background:rgba(0,0,0,.2);color:#fff;font-size:14px}
+.hsec span{display:block;color:var(--dim);font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @keyframes tin{from{transform:translateY(120%);opacity:0}}
 @keyframes tout{to{transform:translateY(120%);opacity:0}}
 
@@ -341,9 +364,9 @@ function defaults() {
     achievements: [
       { id: uid(), name: 'First Steps', desc: 'Finish the tutorial.', icon: badge('1', 200), pct: 78.4, unlocked: false },
       { id: uid(), name: 'Getting Started', desc: 'Reach 1,000 points.', icon: badge('1K', 160), pct: 52.1, unlocked: false },
-      { id: uid(), name: 'Big Leagues', desc: 'Reach 20,000 points.', icon: badge('20K', 260), pct: 21.7, unlocked: false },
-      { id: uid(), name: 'Legend', desc: 'Reach 100,000 points.', icon: badge('100K', 300), pct: 6.3, unlocked: false },
-      { id: uid(), name: 'The Elite', desc: 'Something only 2% of players will do.', icon: badge('2%', 20), pct: 2.0, unlocked: false },
+      { id: uid(), name: 'Big Leagues', desc: 'Reach 20,000 points.', icon: badge('20K', 260), pct: 21.7, unlocked: false, progCur: 7400, progMax: 20000 },
+      { id: uid(), name: 'Legend', desc: 'Reach 100,000 points.', icon: badge('100K', 300), pct: 6.3, unlocked: false, progCur: 7400, progMax: 100000 },
+      { id: uid(), name: 'The Elite', desc: 'A secret: beat the final boss without taking damage.', icon: badge('2%', 20), pct: 2.0, unlocked: false, hidden: true },
     ],
     news: [
       { id: uid(), type: 'REGULAR UPDATE', title: 'Patch 1.1', date: isoDay(), body: 'Write your patch notes here. Edit or delete this post in the editor.', image: '' },
@@ -362,6 +385,7 @@ function defaults() {
         { id: uid(), author: 'Grumbletron', up: false, hours: 1.4, text: 'A negative one too, to see how a mixed page looks.', vote: null },
       ],
     },
+    sound: true,
     activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
   };
 }
@@ -395,7 +419,38 @@ function dayLabel(d) {
 // ---------- achievements ----------
 function setUnlocked(a, v) {
   a.unlocked = v; a.unlockedAt = v ? Date.now() : null;
+  if (v && a.progMax > 0) a.progCur = a.progMax;
   if (v) toast(a);
+}
+const hasProg = a => +a.progMax > 0;
+const progOf = a => Math.max(0, Math.min(+a.progCur || 0, +a.progMax));
+// Simulate playing: add about 10% of the goal; reaching it unlocks the achievement.
+function stepProg(id) {
+  const a = findAch(id); if (!a || a.unlocked || !hasProg(a)) return;
+  a.progCur = Math.min(+a.progMax, progOf(a) + Math.max(1, Math.round(a.progMax / 10)));
+  if (a.progCur >= a.progMax) setUnlocked(a, true); else toast(a, true);
+  commit(); renderModal();
+}
+let hiddenIconSrc;
+const hiddenIcon = () => hiddenIconSrc ??= badge('?', 215);
+const isSecret = a => a.hidden && !a.unlocked; // hidden achievements show no details until unlocked
+
+// Short two-note chime made with Web Audio, so no sound file is needed.
+let actx;
+function chime() {
+  if (!state.sound) return;
+  try {
+    actx ??= new AudioContext();
+    const t0 = actx.currentTime;
+    [[784, 0], [1175, 0.09]].forEach(([f, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6);
+      o.connect(g).connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.65);
+    });
+  } catch { /* audio blocked or unsupported: the pop-up still shows */ }
 }
 function toggleAch(id) {
   const a = findAch(id); if (!a) return;
@@ -403,15 +458,24 @@ function toggleAch(id) {
   const cb = $(`#editor [data-ach="${id}"][data-f="unlocked"]`); if (cb) cb.checked = a.unlocked;
   commit(); renderModal();
 }
-function toast(a) {
+function toast(a, progress = false) {
   const el = document.createElement('div');
   el.className = 'toast';
-  el.innerHTML = `<img src="${a.icon}" alt=""><div><div class="t1">Achievement Unlocked!</div><div class="t2">${esc(a.name)}</div></div>`;
+  el.innerHTML = progress
+    ? `<img class="locked" src="${a.icon}" alt=""><div><div class="t1">Achievement Progress</div><div class="t2">${esc(a.name)}</div>
+        <div class="pbar"><i style="width:${progOf(a) / a.progMax * 100}%"></i></div><div class="t2">${progOf(a).toLocaleString()} / ${(+a.progMax).toLocaleString()}</div></div>`
+    : `<img src="${a.icon}" alt=""><div><div class="t1">Achievement Unlocked!</div><div class="t2">${esc(a.name)}</div></div>`;
+  if (!progress) chime();
   $('#toasts').append(el);
   setTimeout(() => { el.classList.add('out'); el.addEventListener('animationend', () => el.remove()); }, 4500);
 }
-const achImg = (a, act = 'toggle') =>
-  `<img class="ach ${a.unlocked ? '' : 'locked'}" src="${a.icon}" alt="${esc(a.name)}" title="${esc(a.name)} — ${esc(a.desc)}${act === 'toggle' ? (a.unlocked ? ' (click to re-lock)' : ' (click to unlock)') : ''}" data-act="${act}" data-id="${a.id}">`;
+const achImg = (a, act = 'toggle') => {
+  const secret = isSecret(a);
+  const name = secret ? 'Hidden achievement' : a.name;
+  const tip = secret ? 'Hidden achievement: details are revealed once unlocked'
+    : `${a.name} — ${a.desc}${hasProg(a) && !a.unlocked ? ` (${progOf(a).toLocaleString()} / ${(+a.progMax).toLocaleString()})` : ''}`;
+  return `<img class="ach ${a.unlocked ? '' : 'locked'}" src="${secret ? hiddenIcon() : a.icon}" alt="${esc(name)}" title="${esc(tip)}${act === 'toggle' ? (a.unlocked ? ' (click to re-lock)' : ' (click to unlock)') : ''}" data-act="${act}" data-id="${a.id}">`;
+};
 
 // Fill in fields added in later versions, so older saves and exports still load.
 function normalize(data) {
@@ -488,7 +552,7 @@ function play() {
 }
 
 // ---------- library game list ----------
-let pick = null, sideQ = ''; // pick: null = your game, else a placeholder game's name
+let pick = null, sideQ = '', home = false; // pick: null = your game, else a placeholder game's name; home: show the library home grid
 const collapsed = {};
 const hueOf = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const gameIcon = (name, src) => src
@@ -500,7 +564,7 @@ function sideListHTML() {
     .filter(g => !q || g.name.toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   const row = g => {
-    const sel = g.mine ? pick === null : pick === g.name;
+    const sel = !home && (g.mine ? pick === null : pick === g.name);
     const status = g.mine && run.mode !== 'idle' ? `<span class="gst"> - ${run.mode === 'running' ? 'Running' : 'Launching'}</span>` : '';
     return `<button class="gi ${sel ? 'sel' : ''} ${g.mine ? 'mine' : ''}" data-act="pick" ${g.mine ? '' : `data-name="${esc(g.name)}"`} aria-current="${sel}">
       ${gameIcon(g.name, g.mine ? state.images.icon : '')}<span class="gn">${esc(g.name)}${status}</span></button>`;
@@ -523,13 +587,33 @@ function otherPageHTML(name) {
     </div>
   </div>`;
 }
+// Library home: a shelf of recent games and a grid of every game's library capsule (600×900).
+function homeHTML() {
+  const mine = { name: state.name, mine: true };
+  const others = state.otherGames.map(name => ({ name, mine: false }));
+  const all = [mine, ...others].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  const cap = g => {
+    const src = g.mine ? state.images.capsule : '', h = hueOf(g.name);
+    return `<button class="hcap ${g.mine ? 'mine' : ''}" data-act="pick" ${g.mine ? '' : `data-name="${esc(g.name)}"`} title="${esc(g.name)}"
+      style="${src ? bg(src) : `background-image:linear-gradient(160deg,hsl(${h} 40% 32%),hsl(${h + 40} 45% 12%))`}">
+      ${src ? '' : `<span>${esc(g.name)}</span>`}<i class="hplay" aria-hidden="true">&#9654;</i></button>`;
+  };
+  return `<div class="home">
+    <div class="shelf-h">Recent Games</div>
+    <div class="shelf">${[mine, ...others.slice(0, 5)].map(cap).join('')}</div>
+    <div class="shelf-h">All Games <span>(${all.length})</span><em>Sorted by Alphabetical</em></div>
+    <div class="hgrid">${all.map(cap).join('')}</div>
+    ${state.images.capsule ? '' : '<p class="hint">Add a library capsule (600×900) in Edit to see your game here.</p>'}
+  </div>`;
+}
 function libraryHTML() {
   return `<div class="libwrap">
     <nav class="side" aria-label="Game list">
+      <button class="side-home ${home ? 'sel' : ''}" data-act="home" aria-current="${home}">&#8962;&nbsp; Home</button>
       <input class="side-q" type="search" placeholder="Search games" aria-label="Search games" value="${esc(sideQ)}">
       <div id="sideList">${sideListHTML()}</div>
     </nav>
-    <div class="libmain">${pick === null ? gamePageHTML() : otherPageHTML(pick)}</div>
+    <div class="libmain">${home ? homeHTML() : pick === null ? gamePageHTML() : otherPageHTML(pick)}</div>
   </div>`;
 }
 
@@ -580,7 +664,8 @@ function gamePageHTML() {
           <div>You've unlocked ${un.length}/${A.length} <span class="hint">(${pct}%)</span></div>
           <div class="bigbar"><i style="width:${pct}%"></i></div>
           ${un.length ? `<div class="lbl">Unlocked Achievements</div><div class="icons">${un.map(a => achImg(a)).join('')}</div>` : ''}
-          ${un.length < A.length ? `<div class="lbl">Locked Achievements</div><div class="icons">${A.filter(a => !a.unlocked).map(a => achImg(a)).join('')}</div>` : ''}
+          ${A.some(a => !a.unlocked && !a.hidden) ? `<div class="lbl">Locked Achievements</div><div class="icons">${A.filter(a => !a.unlocked && !a.hidden).map(a => achImg(a)).join('')}</div>` : ''}
+          ${(n => n ? `<div class="lbl">+${n} hidden achievement${n === 1 ? '' : 's'} remaining</div><div class="icons">${A.filter(isSecret).map(a => achImg(a)).join('')}</div>` : '')(A.filter(isSecret).length)}
           <a class="more" data-act="achs">View My Achievements</a>
         </div>
         <p class="hint">Click an achievement icon to unlock it and see the pop-up.</p>
@@ -758,19 +843,25 @@ function render() {
 function renderModal() {
   const m = $('#modal');
   if (!modalOpen) { m.hidden = true; m.innerHTML = ''; return; }
-  const A = [...state.achievements].sort((a, b) => b.unlocked - a.unlocked);
+  // Unlocked first, then locked, with hidden locked ones last (as on Steam).
+  const rank = a => a.unlocked ? 0 : a.hidden ? 2 : 1;
+  const A = [...state.achievements].sort((a, b) => rank(a) - rank(b));
   const u = A.filter(a => a.unlocked).length, pct = A.length ? Math.round(u / A.length * 100) : 0;
+  const nHidden = A.filter(isSecret).length;
   m.hidden = false;
   m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Achievements">
     <div class="mhead"><b>${esc(state.name)} — Achievements</b><button class="ico" data-act="close" aria-label="Close">&#10005;</button></div>
     <div class="mprog">You've unlocked ${u} of ${A.length} (${pct}%)<div class="bigbar"><i style="width:${pct}%"></i></div></div>
-    ${A.map(a => `<div class="arow">
-      <img class="${a.unlocked ? '' : 'locked'}" src="${a.icon}" alt="">
-      <div class="mid"><b>${esc(a.name)}</b><div class="d">${esc(a.desc)}</div>
+    ${A.map((a, i) => { const secret = isSecret(a); return `${secret && (i === 0 || !isSecret(A[i - 1])) ? `<div class="hsec">${nHidden} hidden achievement${nHidden === 1 ? '' : 's'} remaining <span>Details for each achievement will be revealed once unlocked</span></div>` : ''}
+    <div class="arow">
+      <img class="${a.unlocked ? '' : 'locked'}" src="${secret ? hiddenIcon() : a.icon}" alt="">
+      <div class="mid"><b>${secret ? 'Hidden achievement' : esc(a.name)}</b><div class="d">${secret ? 'Details revealed once unlocked' : esc(a.desc)}</div>
+        ${hasProg(a) && !a.unlocked && !secret ? `<div class="prog"><div class="pbar"><i style="width:${progOf(a) / a.progMax * 100}%"></i></div><span>${progOf(a).toLocaleString()} / ${(+a.progMax).toLocaleString()}</span></div>` : ''}
         <div class="gp"><i style="width:${Math.min(100, Math.max(0, +a.pct || 0))}%"></i><span>${(+a.pct || 0).toFixed(1)}% of players have this achievement</span></div></div>
       <div class="r">${a.unlocked && a.unlockedAt ? `Unlocked ${new Date(a.unlockedAt).toLocaleString()}` : ''}
+        ${hasProg(a) && !a.unlocked ? `<button class="btn ghost" data-act="prog" data-id="${a.id}" title="Simulate playing: adds about 10% of the goal">+ Progress</button>` : ''}
         <button class="btn ghost" data-act="toggle" data-id="${a.id}">${a.unlocked ? 'Lock' : 'Unlock'}</button></div>
-    </div>`).join('')}
+    </div>`; }).join('')}
   </div>`;
 }
 
@@ -829,12 +920,18 @@ function editorHTML() {
       <div class="imgf"><div class="pv sq" style="${bg(a.icon)}"></div>
         <label class="btn ghost">Icon…<input type="file" accept="image/*" data-achicon="${a.id}" hidden></label>
         <label class="chk"><input type="checkbox" data-ach="${a.id}" data-f="unlocked" ${a.unlocked ? 'checked' : ''}> Unlocked</label>
+        <label class="chk" title="Name, description and icon stay secret until unlocked"><input type="checkbox" data-ach="${a.id}" data-f="hidden" ${a.hidden ? 'checked' : ''}> Hidden</label>
         <button class="rm" data-act="rmach" data-id="${a.id}">Delete</button></div>${ckHTML(checkIcon(a))}
       <label class="f"><span>Name</span><input data-ach="${a.id}" data-f="name" value="${esc(a.name)}"></label>
       <label class="f"><span>Description</span><input data-ach="${a.id}" data-f="desc" value="${esc(a.desc)}"></label>
+      <div class="two">
+        <label class="f"><span>Progress now</span><input type="number" min="0" data-ach="${a.id}" data-f="progCur" value="${+a.progCur || 0}"></label>
+        <label class="f"><span>Progress goal <em class="hint">0 = no bar</em></span><input type="number" min="0" data-ach="${a.id}" data-f="progMax" value="${+a.progMax || 0}"></label>
+      </div>
       <label class="f"><span>Global unlock % (made-up stat for the preview)</span><input type="number" min="0" max="100" step="0.1" data-ach="${a.id}" data-f="pct" value="${a.pct}"></label>
     </div>`).join('')}
     <button class="btn ghost" data-act="addach">+ Add achievement</button>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="sound" ${s.sound ? 'checked' : ''}> Play a sound when an achievement unlocks</label>
   </div>
 
   <div class="ed-sec"><h4>System requirements</h4>
@@ -915,7 +1012,12 @@ ed.addEventListener('input', e => {
   if (t.type === 'file') return;
   if (d.k) state[d.k] = t.type === 'checkbox' ? t.checked : 'list' in d ? t.value.split(',').map(x => x.trim()).filter(Boolean) : t.value;
   else if (d.logo) { state.logo[d.logo] = +t.value; $('#l' + d.logo).textContent = t.value; }
-  else if (d.ach) { const a = findAch(d.ach); if (d.f === 'unlocked') setUnlocked(a, t.checked); else a[d.f] = d.f === 'pct' ? +t.value : t.value; }
+  else if (d.ach) {
+    const a = findAch(d.ach);
+    if (d.f === 'unlocked') setUnlocked(a, t.checked);
+    else if (d.f === 'hidden') a.hidden = t.checked;
+    else a[d.f] = ['pct', 'progCur', 'progMax'].includes(d.f) ? Math.max(0, +t.value || 0) : t.value;
+  }
   else if (d.news) state.news.find(n => n.id === d.news)[d.f] = t.value;
   else if (d.req) state.sysreq[d.req][d.f] = t.value;
   else if (d.rv) {
@@ -980,7 +1082,8 @@ $('#app').addEventListener('click', e => {
     case 'library': setView('library'); break;
     case 'edit': openEditor(true); break;
     case 'fav': state.favorite = !state.favorite; commit(); break;
-    case 'pick': pick = t.dataset.name ?? null; render(); break;
+    case 'pick': pick = t.dataset.name ?? null; home = false; render(); break;
+    case 'home': home = true; render(); break;
     case 'vote': { const r = state.reviews.items.find(x => x.id === t.dataset.id); r.vote = r.vote === t.dataset.v ? null : t.dataset.v; commit(); break; }
     case 'fold': collapsed[t.dataset.k] = !collapsed[t.dataset.k]; $('#sideList').innerHTML = sideListHTML(); break;
     case 'toggle': toggleAch(t.dataset.id); break;
@@ -1004,6 +1107,7 @@ $('#modal').addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   if (t.dataset.act === 'close') { modalOpen = false; renderModal(); }
   if (t.dataset.act === 'toggle') toggleAch(t.dataset.id);
+  if (t.dataset.act === 'prog') stepProg(t.dataset.id);
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 $('#editBtn').addEventListener('click', () => openEditor(!ed.classList.contains('open')));
