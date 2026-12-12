@@ -132,6 +132,33 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 .sec{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#fff;border-bottom:1px solid #3b6e8c;padding-bottom:4px;margin:24px 0 10px}
 .about p{color:#acb2b8;margin:0 0 12px;white-space:pre-line}
 .feat div{padding:6px 8px;background:rgba(103,193,245,.1);color:#67c1f5;margin-bottom:2px;font-size:13px}
+/* trailer */
+.media-main video{width:100%;height:100%;display:block;background:#000}
+.thumbs button.vid{display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 0 6px #000;background-color:#1b2838}
+/* system requirements */
+.sysreq{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:12px;color:#acb2b8}
+.sysreq ul{list-style:none;padding:0;margin:6px 0}
+.sysreq li{margin-bottom:4px}
+.sysreq b{color:#8f98a0;font-weight:400}
+.rq-t{color:#fff;text-transform:uppercase;font-size:12px}
+/* reviews */
+.rv.pos{color:#66c0f4}.rv.mixed{color:#b9a074}.rv.neg{color:#a34c25}.rv.none{color:#8f98a0}
+.rv-sum{font-size:13px;margin-bottom:12px}
+.dim{color:#8f98a0}
+.review{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;background:rgba(0,0,0,.2);margin-bottom:10px;font-size:13px}
+.rv-user{display:flex;gap:8px;align-items:center;padding:10px;color:#c1dbf4;min-width:0;overflow-wrap:anywhere}
+.ava{width:32px;height:32px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;border-radius:2px}
+.rv-main{padding:10px 10px 10px 0}
+.rv-head{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);padding:6px 8px;margin-bottom:8px}
+.rv-head .thumb{font-size:22px}
+.rv-verdict{color:#d6d7d8;font-size:16px}
+.rv-head.down .rv-verdict{color:#c68b6a}
+.rv-hrs{color:#8091a2;font-size:11px}
+.rv-main p{color:#acb2b8;margin:0 0 8px;white-space:pre-line}
+.rv-help{color:#8091a2;font-size:12px}
+.rv-help button{margin-left:6px;padding:2px 10px;background:rgba(103,193,245,.2);color:#67c1f5;border-radius:2px}
+.rv-help button.on{background:#67c1f5;color:#fff}
+.ed-sub{margin:12px 0 0;font-size:12px;color:#dcdedf;text-transform:uppercase;letter-spacing:1px}
 .achblock{margin-top:16px;padding:10px;background:rgba(0,0,0,.2);font-size:13px}
 .achblock .icons{margin-top:8px}
 .achblock .ach{cursor:pointer}
@@ -223,7 +250,8 @@ h4{font-size:14px;font-weight:500;letter-spacing:1.5px;color:#dcdedf;margin:16px
 @keyframes tout{to{transform:translateY(120%);opacity:0}}
 
 @media (max-width:860px){
-  .cols,.s-top,.s-body,.feature,.libwrap{grid-template-columns:1fr}
+  .cols,.s-top,.s-body,.feature,.libwrap,.sysreq,.review{grid-template-columns:1fr}
+  .rv-main{padding:0 10px 10px}
   .side{position:static;max-height:240px;border-right:0;border-bottom:1px solid #0e1014}
   .s-side{padding:0 12px 12px}
   .news{flex-direction:column}.news .thumb{width:100%}
@@ -321,6 +349,19 @@ function defaults() {
       { id: uid(), type: 'REGULAR UPDATE', title: 'Patch 1.1', date: isoDay(), body: 'Write your patch notes here. Edit or delete this post in the editor.', image: '' },
       { id: uid(), type: 'UPCOMING RELEASE', title: 'My Game enters Early Access soon', date: isoDay(past), body: 'An announcement post, the kind you would publish before launch.', image: '' },
     ],
+    trailer: null, trailerMeta: null, // trailer is a Blob (File) kept in IndexedDB, or a data URL after Import
+    sysreq: {
+      min: { os: 'Windows 10 (64-bit)', cpu: 'Quad-core, 3.0 GHz', ram: '8 GB RAM', gpu: '2 GB VRAM, DirectX 11', storage: '10 GB available space', notes: '' },
+      rec: { os: 'Windows 11 (64-bit)', cpu: 'Six-core, 3.6 GHz', ram: '16 GB RAM', gpu: '6 GB VRAM, DirectX 12', storage: '10 GB SSD space', notes: '' },
+    },
+    reviews: {
+      on: true, pct: 87, count: 214,
+      items: [
+        { id: uid(), author: 'PixelPilgrim', up: true, hours: 42.3, text: 'Sample review. Write what you hope players will say, or what playtesters already said.', vote: null },
+        { id: uid(), author: 'quietfox', up: true, hours: 12.8, text: 'Edit, add or delete reviews in the editor, under Reviews.', vote: null },
+        { id: uid(), author: 'Grumbletron', up: false, hours: 1.4, text: 'A negative one too, to see how a mixed page looks.', vote: null },
+      ],
+    },
     activity: [], playtimeSec: 0, wishlisted: false, inCart: false, favorite: false,
   };
 }
@@ -381,6 +422,8 @@ function normalize(data) {
     meta: { ...data.meta },
     logo: { ...d.logo, ...data.logo },
     screenshots: (data.screenshots || []).map(x => typeof x === 'string' ? { src: x } : x),
+    sysreq: { min: { ...d.sysreq.min, ...data.sysreq?.min }, rec: { ...d.sysreq.rec, ...data.sysreq?.rec } },
+    reviews: { ...d.reviews, ...data.reviews },
   };
 }
 
@@ -546,9 +589,81 @@ function gamePageHTML() {
   </div>`;
 }
 
+// ---------- trailer ----------
+let tURL = { blob: null, url: '' };
+function trailerSrc() {
+  const t = state.trailer;
+  if (!t) return '';
+  if (typeof t === 'string') return t;
+  if (tURL.blob !== t) { if (tURL.url) URL.revokeObjectURL(tURL.url); tURL = { blob: t, url: URL.createObjectURL(t) }; }
+  return tURL.url;
+}
+function readVideo(file) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'), url = URL.createObjectURL(file);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { URL.revokeObjectURL(url); res({ w: v.videoWidth, h: v.videoHeight, dur: v.duration, size: file.size }); };
+    v.onerror = () => { URL.revokeObjectURL(url); rej(new Error("This browser can't play that video. Use MP4 (H.264) or WebM.")); };
+    v.src = url;
+  });
+}
+function checkTrailer() {
+  const m = state.trailerMeta;
+  if (!m) return { ok: true, msg: '' };
+  const d = Math.round(m.dur || 0), info = `${m.w}×${m.h}, ${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}, ${(m.size / 1048576).toFixed(1)} MB`;
+  if (Math.abs(m.w / m.h - 16 / 9) > 0.01) return { ok: false, msg: `${info}: use a 16:9 shape (1920×1080 recommended)` };
+  return { ok: true, msg: info };
+}
+
+// ---------- system requirements and reviews ----------
+const REQ = [['os', 'OS'], ['cpu', 'Processor'], ['ram', 'Memory'], ['gpu', 'Graphics'], ['storage', 'Storage'], ['notes', 'Additional Notes']];
+function sysreqHTML() {
+  const col = (k, title) => {
+    const r = state.sysreq[k];
+    const rows = REQ.filter(([f]) => r[f]?.trim()).map(([f, l]) => `<li><b>${l}:</b> ${esc(r[f])}</li>`).join('');
+    return rows ? `<div><div class="rq-t">${title}:</div><ul>${rows}</ul></div>` : '';
+  };
+  const body = col('min', 'Minimum') + col('rec', 'Recommended');
+  return body ? `<div class="sec">System Requirements</div><div class="sysreq">${body}</div>` : '';
+}
+// Steam's review score labels; no score is shown under 10 reviews.
+function reviewLabel(pct, n) {
+  if (n <= 0) return { t: 'No user reviews', c: 'none' };
+  if (n < 10) return { t: `${n} user review${n === 1 ? '' : 's'}`, c: 'none' };
+  if (pct >= 80) return { t: pct >= 95 && n >= 500 ? 'Overwhelmingly Positive' : n >= 50 ? 'Very Positive' : 'Positive', c: 'pos' };
+  if (pct >= 70) return { t: 'Mostly Positive', c: 'pos' };
+  if (pct >= 40) return { t: 'Mixed', c: 'mixed' };
+  if (pct >= 20) return { t: 'Mostly Negative', c: 'neg' };
+  return { t: n >= 500 ? 'Overwhelmingly Negative' : n >= 50 ? 'Very Negative' : 'Negative', c: 'neg' };
+}
+function reviewsSummary() {
+  const R = state.reviews;
+  if (!R.on) return '<span class="rv none">No user reviews</span>';
+  const L = reviewLabel(R.pct, R.count);
+  return `<span class="rv ${L.c}" title="${R.pct}% of the ${R.count} user reviews are positive">${esc(L.t)}</span>${R.count >= 10 ? ` <span class="dim">(${R.count.toLocaleString()})</span>` : ''}`;
+}
+function reviewsHTML() {
+  const R = state.reviews;
+  if (!R.on) return '';
+  return `<div class="sec">Customer Reviews</div>
+  <div class="rv-sum">Overall Reviews: ${reviewsSummary()}</div>
+  ${R.items.map(r => `<div class="review">
+    <div class="rv-user"><div class="ava" style="background:hsl(${hueOf(r.author)} 40% 35%)">${esc((r.author.trim()[0] || '?').toUpperCase())}</div><div>${esc(r.author)}</div></div>
+    <div class="rv-main">
+      <div class="rv-head ${r.up ? 'up' : 'down'}"><span class="thumb" aria-hidden="true">${r.up ? '&#128077;' : '&#128078;'}</span>
+        <div><div class="rv-verdict">${r.up ? 'Recommended' : 'Not Recommended'}</div><div class="rv-hrs">${esc(String(r.hours))} hrs on record</div></div></div>
+      <p>${esc(r.text)}</p>
+      <div class="rv-help">Was this review helpful?
+        <button class="${r.vote === 'yes' ? 'on' : ''}" data-act="vote" data-id="${r.id}" data-v="yes">Yes</button><button class="${r.vote === 'no' ? 'on' : ''}" data-act="vote" data-id="${r.id}" data-v="no">No</button>
+        ${r.vote ? '<span> Thanks for your feedback!</span>' : ''}</div>
+    </div></div>`).join('')}`;
+}
+
 function storeHTML() {
   const s = state, A = s.achievements, shots = s.screenshots.map(x => x.src);
-  const cur = shots[Math.min(shot, shots.length - 1)];
+  const tsrc = trailerSrc();
+  const media = [...(tsrc ? [{ video: tsrc }] : []), ...shots.map(src => ({ src }))];
+  const si = Math.max(0, Math.min(shot, media.length - 1)), cur = media[si];
   const paras = s.longDesc.split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
   const price = s.price.trim();
   const wish = `<button class="btn-wish ${s.wishlisted ? 'on' : ''}" data-act="wish">${s.wishlisted ? '&#10003; On Wishlist' : 'Add to your Wishlist'}</button>`;
@@ -557,14 +672,18 @@ function storeHTML() {
     <div class="s-head"><h1>${esc(s.name)}</h1><div class="acts">${wish}<button class="btn ghost" data-act="library">View in Library</button></div></div>
     <div class="s-top">
       <div>
-        <div class="media-main" style="${bg(cur)}">${cur ? '' : 'Add screenshots (1920×1080) in Edit'}</div>
-        ${shots.length > 1 ? `<div class="thumbs">${shots.map((src, i) => `<button class="${i === shot ? 'on' : ''}" style="${bg(src)}" data-act="shot" data-i="${i}" aria-label="Screenshot ${i + 1}"></button>`).join('')}</div>` : ''}
+        ${cur?.video
+          ? `<div class="media-main"><video src="${cur.video}" controls autoplay muted playsinline></video></div>`
+          : `<div class="media-main" style="${bg(cur?.src)}">${cur ? '' : 'Add a trailer and screenshots in Edit'}</div>`}
+        ${media.length > 1 ? `<div class="thumbs">${media.map((m, i) => m.video
+          ? `<button class="vid ${i === si ? 'on' : ''}" style="${bg(shots[0])}" data-act="shot" data-i="${i}" aria-label="Trailer">&#9654;</button>`
+          : `<button class="${i === si ? 'on' : ''}" style="${bg(m.src)}" data-act="shot" data-i="${i}" aria-label="Screenshot ${i + 1 - (tsrc ? 1 : 0)}"></button>`).join('')}</div>` : ''}
       </div>
       <div class="s-side">
         ${s.images.header ? `<img class="cap" src="${s.images.header}" alt="">` : `<div class="capph">${esc(s.name)}</div>`}
         <p>${esc(s.shortDesc)}</p>
         <div class="kv">
-          <div class="k">All Reviews:</div><div class="v plain">No user reviews</div>
+          <div class="k">All Reviews:</div><div class="v plain">${reviewsSummary()}</div>
           <div class="k">Release Date:</div><div class="v plain">${esc(s.release)}</div>
           <div class="k">Developer:</div><div class="v">${esc(s.developer)}</div>
           <div class="k">Publisher:</div><div class="v">${esc(s.publisher)}</div>
@@ -580,6 +699,8 @@ function storeHTML() {
           : `<div class="buy"><h2>${price ? 'Buy' : 'Play'} ${esc(s.name)}</h2><div class="row"><div class="price">${price ? esc(price) : 'Free To Play'}</div><button class="cartbtn ${s.inCart ? 'on' : ''}" data-act="cart">${s.inCart ? 'In Cart' : price ? 'Add to Cart' : 'Play Game'}</button></div></div>`}
         <div class="sec">About This Game</div>
         <div class="about">${paras}</div>
+        ${sysreqHTML()}
+        ${reviewsHTML()}
       </div>
       <aside>
         <div class="feat">${s.features.map(f => `<div>${esc(f)}${f.toLowerCase() === 'achievements' ? ` (${A.length})` : ''}</div>`).join('')}</div>
@@ -627,7 +748,11 @@ function capsulesHTML() {
 
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  // Re-rendering replaces the trailer <video>; carry its position over so a click elsewhere doesn't restart it.
+  const v = $('#app video'), keep = v && { src: v.getAttribute('src'), t: v.currentTime, paused: v.paused };
   $('#app').innerHTML = view === 'store' ? storeHTML() : view === 'capsules' ? capsulesHTML() : libraryHTML();
+  const nv = $('#app video');
+  if (keep && nv && nv.getAttribute('src') === keep.src) { nv.currentTime = keep.t; if (keep.paused) nv.pause(); }
 }
 
 function renderModal() {
@@ -686,6 +811,13 @@ function editorHTML() {
     ${list('otherGames', 'Other games in the list')}
   </div>
 
+  <div class="ed-sec"><h4>Trailer <em class="hint">MP4 (H.264) or WebM, 16:9, 1920×1080</em></h4>
+    <div class="imgf"><label class="btn ghost">${s.trailer ? 'Replace' : 'Choose'} video…<input type="file" accept="video/mp4,video/webm" data-trailer hidden></label>
+      ${s.trailer ? '<button class="rm" data-act="rmtrailer">Remove</button>' : ''}</div>
+    ${ckHTML(checkTrailer())}
+    <p class="hint">Plays first in the store gallery. Large videos make Export files big.</p>
+  </div>
+
   <div class="ed-sec"><h4>Screenshots <em class="hint">1920×1080</em></h4>
     <div class="shots">${s.screenshots.map((x, i) => `<div style="${bg(x.src)}"><button data-act="rmshot" data-i="${i}" aria-label="Remove screenshot">&#10005;</button></div>`).join('')}</div>
     ${s.screenshots.map((x, i) => { const c = checkShot(x); return c.ok ? '' : ckHTML({ ok: false, msg: `Screenshot ${i + 1}: ${c.msg}` }); }).join('')}
@@ -703,6 +835,27 @@ function editorHTML() {
       <label class="f"><span>Global unlock % (made-up stat for the preview)</span><input type="number" min="0" max="100" step="0.1" data-ach="${a.id}" data-f="pct" value="${a.pct}"></label>
     </div>`).join('')}
     <button class="btn ghost" data-act="addach">+ Add achievement</button>
+  </div>
+
+  <div class="ed-sec"><h4>System requirements</h4>
+    <p class="hint">Leave a box empty to hide that line.</p>
+    ${['min', 'rec'].map(k => `<div class="ed-sub">${k === 'min' ? 'Minimum' : 'Recommended'}</div>
+      ${REQ.map(([f, l]) => `<label class="f"><span>${l}</span><input data-req="${k}" data-f="${f}" value="${esc(s.sysreq[k][f])}"></label>`).join('')}`).join('')}
+  </div>
+
+  <div class="ed-sec"><h4>Reviews</h4>
+    <label class="chk"><input type="checkbox" data-rv="on" ${s.reviews.on ? 'checked' : ''}> Show reviews (off = "No user reviews", like before launch)</label>
+    <label class="f"><span>Positive % <em class="hint">sets the label, e.g. 80%+ is Very Positive</em></span><input type="number" min="0" max="100" data-rv="pct" value="${s.reviews.pct}"></label>
+    <label class="f"><span>Number of reviews <em class="hint">under 10 shows no score, like Steam</em></span><input type="number" min="0" data-rv="count" value="${s.reviews.count}"></label>
+    <p class="hint">Shows as: ${reviewsSummary()}</p>
+    ${s.reviews.items.map(r => `<div class="item">
+      <div class="imgf"><label class="chk"><input type="checkbox" data-review="${r.id}" data-f="up" ${r.up ? 'checked' : ''}> Recommended</label>
+        <button class="rm" data-act="rmreview" data-id="${r.id}">Delete</button></div>
+      <label class="f"><span>Name</span><input data-review="${r.id}" data-f="author" value="${esc(r.author)}"></label>
+      <label class="f"><span>Hours played</span><input type="number" min="0" step="0.1" data-review="${r.id}" data-f="hours" value="${r.hours}"></label>
+      <label class="f"><span>Review</span><textarea rows="3" data-review="${r.id}" data-f="text">${esc(r.text)}</textarea></label>
+    </div>`).join('')}
+    <button class="btn ghost" data-act="addreview">+ Add review</button>
   </div>
 
   <div class="ed-sec"><h4>News posts</h4>
@@ -764,6 +917,15 @@ ed.addEventListener('input', e => {
   else if (d.logo) { state.logo[d.logo] = +t.value; $('#l' + d.logo).textContent = t.value; }
   else if (d.ach) { const a = findAch(d.ach); if (d.f === 'unlocked') setUnlocked(a, t.checked); else a[d.f] = d.f === 'pct' ? +t.value : t.value; }
   else if (d.news) state.news.find(n => n.id === d.news)[d.f] = t.value;
+  else if (d.req) state.sysreq[d.req][d.f] = t.value;
+  else if (d.rv) {
+    state.reviews[d.rv] = d.rv === 'on' ? t.checked : Math.max(0, Math.min(d.rv === 'pct' ? 100 : 1e9, Math.round(+t.value || 0)));
+    const hint = t.closest('.ed-sec').querySelector('p.hint'); if (hint) hint.innerHTML = 'Shows as: ' + reviewsSummary();
+  }
+  else if (d.review) {
+    const r = state.reviews.items.find(x => x.id === d.review);
+    r[d.f] = d.f === 'up' ? t.checked : d.f === 'hours' ? +t.value || 0 : t.value;
+  }
   else return;
   commit(); renderModal();
 });
@@ -775,6 +937,11 @@ ed.addEventListener('change', async e => {
     else if ('shots' in d) for (const f of t.files) { const r = await readImg(f, 1920); state.screenshots.push({ src: r.src, w: r.w, h: r.h }); }
     else if (d.achicon) { const r = await readImg(t.files[0], 256); const a = findAch(d.achicon); a.icon = r.src; a.iconMeta = { w: r.w, h: r.h }; }
     else if (d.newsimg) state.news.find(n => n.id === d.newsimg).image = (await readImg(t.files[0], 960)).src;
+    else if ('trailer' in d) {
+      const f = t.files[0];
+      state.trailerMeta = await readVideo(f); // throws on formats the browser can't play
+      state.trailer = f; shot = 0;
+    }
   } catch (err) { alert(err.message); }
   commit(); renderEditor();
 });
@@ -789,6 +956,9 @@ ed.addEventListener('click', e => {
     case 'rmach': state.achievements = state.achievements.filter(a => a.id !== id); break;
     case 'addnews': state.news.unshift({ id: uid(), type: 'NEWS', title: 'New post', date: isoDay(), body: '', image: '' }); break;
     case 'rmnews': state.news = state.news.filter(n => n.id !== id); break;
+    case 'rmtrailer': state.trailer = null; state.trailerMeta = null; shot = 0; break;
+    case 'addreview': state.reviews.items.push({ id: uid(), author: 'New reviewer', up: true, hours: 5, text: '', vote: null }); break;
+    case 'rmreview': state.reviews.items = state.reviews.items.filter(r => r.id !== id); break;
     case 'resetprog':
       state.achievements.forEach(a => { a.unlocked = false; a.unlockedAt = null; });
       Object.assign(state, { playtimeSec: 0, activity: [], wishlisted: false, inCart: false, favorite: false });
@@ -811,6 +981,7 @@ $('#app').addEventListener('click', e => {
     case 'edit': openEditor(true); break;
     case 'fav': state.favorite = !state.favorite; commit(); break;
     case 'pick': pick = t.dataset.name ?? null; render(); break;
+    case 'vote': { const r = state.reviews.items.find(x => x.id === t.dataset.id); r.vote = r.vote === t.dataset.v ? null : t.dataset.v; commit(); break; }
     case 'fold': collapsed[t.dataset.k] = !collapsed[t.dataset.k]; $('#sideList').innerHTML = sideListHTML(); break;
     case 'toggle': toggleAch(t.dataset.id); break;
     case 'achs': modalOpen = true; renderModal(); break;
@@ -836,9 +1007,12 @@ $('#modal').addEventListener('click', e => {
 });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 $('#editBtn').addEventListener('click', () => openEditor(!ed.classList.contains('open')));
-$('#exportBtn').addEventListener('click', () => {
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+$('#exportBtn').addEventListener('click', async () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
+  // A Blob trailer can't go into JSON, so it is exported as a data URL; Import accepts both.
+  const out = state.trailer instanceof Blob ? { ...state, trailer: await blobToDataURL(state.trailer) } : state;
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
   a.download = (state.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'game') + '-page.json';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });

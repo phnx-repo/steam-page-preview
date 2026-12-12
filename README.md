@@ -28,6 +28,7 @@ The editor checks every image you add against these sizes and flags any that Ste
 | Main capsule | 1232×706 | Front page feature carousel |
 | Small capsule | 462×174 | Search results and small lists |
 | Screenshots | at least 1280×720, 16:9 (1920×1080 recommended) | Store gallery |
+| Trailer | MP4 (H.264) or WebM, 16:9 (1920×1080 recommended) | First item in the store gallery |
 | Achievement icons | square, at least 64×64 (256×256 recommended) | Achievements |
 
 Sizes are from the [Steamworks graphical assets docs](https://partner.steamgames.com/doc/store/assets) as of December 2026. Valve can change them, so check the docs before you upload for real.
@@ -38,7 +39,7 @@ Images are scaled down if larger and stored as WebP. The size check always uses 
 
 Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 
-- **Export** saves the whole project, images included, as one `.json` file.
+- **Export** saves the whole project, images and trailer included, as one `.json` file. A long trailer makes this file large.
 - **Import** loads an exported file, for a backup or another PC.
 - Clearing your browser's site data deletes the project, so export first.
 
@@ -48,7 +49,9 @@ Everything stays in your browser (IndexedDB). Nothing is uploaded anywhere.
 - Library page: hero banner with a movable logo, Play/Stop with a play time counter, achievement progress, activity feed and news posts.
 - Achievements: locked and unlocked icons, unlock pop-up, full list with unlock dates and a made-up global unlock percentage.
 - Capsules view: your library, main, small and header capsules shown next to placeholder games, at the size they appear.
-- Store page: screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
+- Store page: trailer and screenshot gallery, header capsule, short description, release date, developer and publisher, tags, features, buy box, or a wishlist box for coming-soon games, and an Early Access banner.
+- System requirements: Minimum and Recommended columns; empty lines are hidden.
+- Reviews: set a positive % and review count to get Steam's score label (Very Positive, Mixed and so on; under 10 reviews shows no score), plus sample reviews with Recommended or Not Recommended, hours played and "Was this review helpful?" buttons. Turn reviews off to see the pre-launch "No user reviews" look.
 
 ## License
 
